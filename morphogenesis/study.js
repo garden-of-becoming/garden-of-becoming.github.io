@@ -1,7 +1,7 @@
 import { founderHold, stepTime } from "./pace.js";
 import { Colony } from "./colony.js?v=5";
-import { Lineage, status, point } from "./tree.js";
-import { TissueView, localDiagram, drawDivision } from "./render.js?v=5";
+import { Lineage, status, point } from "./tree.js?v=7";
+import { TissueView, localDiagram, drawDivision } from "./render.js?v=7";
 import { readGallery, thumbnail, comparisons, readCell } from "./figures.js";
 
 const $ = (id) => document.getElementById(id),
@@ -10,6 +10,8 @@ const show = (id, on) => ($(id).hidden = !on);
 const toggle = (id, on) => $(id).setAttribute("aria-pressed", on);
 const count = (v) => v.toLocaleString("en-US");
 
+const v1 = document.body.dataset.study === "v1";
+const mature = v1 ? 320 : 240;
 const normalTip = "Select a cell to replay its birth.";
 let colony,
   items,
@@ -99,7 +101,9 @@ function describe(node, detail) {
     life +
     "</span></h3><p>Generation " +
     node.depth +
-    " &nbsp;·&nbsp; Born at step " +
+    (node.bud
+      ? " &nbsp;·&nbsp; Bud at step "
+      : " &nbsp;·&nbsp; Born at step ") +
     node.born +
     "<br>" +
     count(n) +
@@ -134,12 +138,16 @@ function relatives(id) {
     group("Ancestors", [
       ...new Set([1, colony.nodes[n.parent].parent, n.parent].filter(Boolean)),
     ]);
-  if (n.parent)
+  if (n.parent && !n.bud)
     group(
       "Sibling",
       colony.nodes[n.parent].children.filter((x) => x !== id),
     );
-  if (n.end <= step) group("Daughters", n.children);
+  if (n.children.length)
+    group(
+      n.fate === "division" ? "Daughters" : "Buds",
+      n.children.filter((k) => k <= current().total),
+    );
   $("find").disabled = !genealogy.live[id];
   $("jump").textContent = "Birth · step " + n.born;
 }
@@ -187,7 +195,15 @@ function refresh(phase = 1) {
   show("watchDivision", !cutting);
   $("watchDivision").disabled = busy || f.total === 1;
   $("watchDivision").querySelector("span").textContent =
-    id === 1 ? "Watch division" : divided ? "Replay division" : "Replay birth";
+    id === 1
+      ? colony.nodes[f.total].bud
+        ? "Watch budding"
+        : "Watch division"
+      : divided
+        ? "Replay division"
+        : node.bud
+          ? "Replay budding"
+          : "Replay birth";
   show(
     "splitKey",
     !cutting &&
@@ -196,10 +212,13 @@ function refresh(phase = 1) {
         f.n <= 20 ||
         (id !== 1 && (node.born === step || (divided && node.end === step)))),
   );
-  $("exchange").textContent = f.transmit ? "Exchange on" : "Exchange off";
-  toggle("exchange", f.transmit);
+  if (!v1) {
+    $("exchange").textContent = f.transmit ? "Exchange on" : "Exchange off";
+    toggle("exchange", f.transmit);
+    $("bleachMode").disabled = busy;
+  }
   if (!busy) $("scenario").value = colony.scenario;
-  $("bleachMode").disabled = busy;
+
   $("population").textContent = count(f.n) + (f.n === 1 ? " cell" : " cells");
   $("step").textContent = "Step " + step;
   $("position").max = limit;
@@ -212,6 +231,7 @@ function refresh(phase = 1) {
     f.deaths +
     " " +
     (f.deaths === 1 ? "death" : "deaths") +
+    (f.buds ? " · " + f.buds + (f.buds === 1 ? " bud" : " buds") : "") +
     (f.removed ? " · " + f.removed + " removed" : "");
   show("traceGrowth", !cutting && colony.injuries.some((e) => e.t < step));
   $("tryCut").disabled = busy || f.n < 3 || cutting;
@@ -253,6 +273,16 @@ function refresh(phase = 1) {
               " units over " +
               (step - start) +
               " steps."),
+      );
+    } else if (node.bud) {
+      hint(
+        "Cell #" +
+          node.parent +
+          " produced bud #" +
+          id +
+          " at step " +
+          node.born +
+          ".",
       );
     } else if (id !== 1) {
       const parent = divided ? node : colony.nodes[node.parent];
@@ -332,10 +362,16 @@ function loop(now) {
     step < limit &&
     performance.now() - start < 14
   ) {
-    duration = stepTime(step) / Number($("speed").value);
+    duration =
+      (v1 && step >= 20 ? (step < 175 ? 36 : 26) : stepTime(step)) /
+      Number($("speed").value);
     next += duration;
     if (!forward()) break;
-    if (step === 48 && (colony.scenario === 1 || colony.scenario === 2)) {
+    if (
+      !v1 &&
+      step === 48 &&
+      (colony.scenario === 1 || colony.scenario === 2)
+    ) {
       hint(
         colony.scenario === 1
           ? "Active motion stops here."
@@ -343,7 +379,7 @@ function loop(now) {
       );
       next += 850;
     }
-    if (opening && step === 240) {
+    if (opening && step === mature) {
       opening = false;
       play(false);
       hint(normalTip);
@@ -412,8 +448,10 @@ function setTool(on, bleach = false) {
   play(false);
   cutting = on;
   bleaching = on && bleach;
-  toggle("bleachMode", bleaching);
-  show("bleachTools", bleaching);
+  if (!v1) {
+    toggle("bleachMode", bleaching);
+    show("bleachTools", bleaching);
+  }
   $("editTitle").textContent = bleaching ? "Bleach" : "Cut tissue";
   $("applyName").textContent = bleaching ? "Bleach selection" : "Cut & regrow";
   tissue.bleach = bleaching;
@@ -461,7 +499,7 @@ function apply() {
 async function preset() {
   if (!ready) return;
   if (cutting) setTool(false);
-  if (step < 100 && !(await seek(240))) return;
+  if (step < (v1 ? mature : 100) && !(await seek(mature))) return;
   tissue.resetCamera();
   setTool(true);
   tissue.preset("right");
@@ -530,6 +568,12 @@ async function init(i, explicitReplay = false) {
   play(false);
   const gen = ++token;
   busy = true;
+  if (v1) {
+    for (const opt of $("scenario").options)
+      opt.disabled =
+        !!items[i].analytic && ![1, 3, 4, 6].includes(Number(opt.value));
+    if ($("scenario").selectedOptions[0].disabled) $("scenario").value = "1";
+  }
   const scenario = Number($("scenario").value);
   const id = items[i].id;
   if (!cache.has(i)) {
@@ -565,7 +609,7 @@ async function init(i, explicitReplay = false) {
   tissue.resetCamera();
   mini.reset();
   scars();
-  $("name").textContent = i < 3 ? "All 62" : items[i].title;
+  $("name").textContent = i < 3 ? "All " + items.length : items[i].title;
   $("tiny").hidden = i < 3;
   $("choose").querySelector("svg").style.display = i < 3 ? "block" : "none";
   $("choose").title = "Browse all specimens";
@@ -620,25 +664,30 @@ function watchDivision(target = liveId()) {
   play(false);
   refresh();
   const node = colony.nodes[target];
-  // Nodes are appended in pairs at division. With no explicit selection,
-  // the last ID so far points back to the latest recorded division.
+  const child = node.id === 1 ? colony.nodes[current().total] : node;
   const parent =
-    node.id === 1
-      ? colony.nodes[current().total].parent
-      : node.fate === "division" && node.end <= step
-        ? node.id
-        : node.parent;
-  split = colony.division(parent, step);
+    node.fate === "division" && node.id !== 1 && node.end <= step
+      ? node.id
+      : child.parent;
+  split = child.bud
+    ? colony.budRecord(child.id)
+    : colony.division(parent, step);
   if (!split) return;
-  const { frame, previous, first } = split;
-  $("divisionCaption").innerHTML =
-    "<b>Parent #" +
-    parent +
-    "</b> &nbsp;→&nbsp; <strong>Daughters #" +
-    frame.ids[first] +
-    " and #" +
-    frame.ids[first + 1] +
-    "</strong>";
+  const { frame, previous, first, second = first + 1 } = split;
+  $("divisionTitle").textContent = split.bud ? "Budding" : "Cell division";
+  $("divisionCaption").innerHTML = split.bud
+    ? "<b>Parent #" +
+      parent +
+      " survives</b> &nbsp;→&nbsp; <strong>Bud #" +
+      frame.ids[second] +
+      "</strong>"
+    : "<b>Parent #" +
+      parent +
+      "</b> &nbsp;→&nbsp; <strong>Daughters #" +
+      frame.ids[first] +
+      " and #" +
+      frame.ids[second] +
+      "</strong>";
   $("parentStep").textContent = "Step " + previous.t;
   $("daughterStep").textContent =
     "Step " +
@@ -652,7 +701,7 @@ function watchDivision(target = liveId()) {
 }
 function actions() {
   $("watchDivision").onclick = () => watchDivision();
-  $("scopeReplay").onclick = () => watchDivision(localId);
+  if (!v1) $("scopeReplay").onclick = () => watchDivision(localId);
   $("splitReplay").onclick = replay;
   $("splitTime").oninput = () => {
     cancelAnimationFrame(replayID);
@@ -666,13 +715,13 @@ function actions() {
     openTree(true);
   };
   $("showSplit").onclick = async () => {
-    const { previous, frame, mother, first } = split;
+    const { previous, frame, mother, first, second = first + 1 } = split;
     const parent = previous.ids[mother];
     $("division").close();
     tissue.resetCamera();
     const beforeCut =
       frame !== colony.frames[frame.t] &&
-      ![frame.ids[first], frame.ids[first + 1]].every((id) =>
+      ![frame.ids[first], frame.ids[second]].every((id) =>
         colony.frames[frame.t].ids.includes(id),
       );
     await seek(beforeCut ? previous.t : frame.t);
@@ -684,7 +733,9 @@ function actions() {
     }
     if (beforeCut)
       hint(
-        "A daughter was excised on the birth step. Showing the parent just before division.",
+        split.bud
+          ? "A cell was removed at budding. Showing the parent one step earlier."
+          : "A daughter was excised on the birth step. Showing the parent just before division.",
       );
     $("stage").scrollIntoView({ block: "center" });
   };
@@ -696,13 +747,15 @@ function actions() {
     toggle("trails", trails);
     refresh();
   };
-  $("bleachMode").onclick = () => {
-    setTool(true, true);
-    if (cutting) mobileTool();
-  };
-  $("bleachAll").onclick = () =>
-    intervene("bleach", new Set(current().ids.keys()));
-  $("exchange").onclick = () => intervene("exchange", new Set());
+  if (!v1) {
+    $("bleachMode").onclick = () => {
+      setTool(true, true);
+      if (cutting) mobileTool();
+    };
+    $("bleachAll").onclick = () =>
+      intervene("bleach", new Set(current().ids.keys()));
+    $("exchange").onclick = () => intervene("exchange", new Set());
+  }
   $("position").oninput = (e) => seek(Number(e.target.value));
   $("view").onchange = () => refresh();
   $("inspectMode").onclick = () => setTool(false);
@@ -850,10 +903,11 @@ function actions() {
     },
     { threshold: [0, 0.5] },
   ).observe($("stage"));
-  new IntersectionObserver(([e]) => {
-    nearVisible = e.isIntersecting;
-    updateDiagram();
-  }).observe($("neighbors"));
+  if (!v1)
+    new IntersectionObserver(([e]) => {
+      nearVisible = e.isIntersecting;
+      updateDiagram();
+    }).observe($("neighbors"));
   new ResizeObserver(() => {
     if (ready) {
       refresh();
@@ -864,6 +918,7 @@ function actions() {
     treeDraw();
     updateDiagram();
   });
+  if (v1) return;
   $("pickLocal").onclick = () => {
     const a = current();
     localId = a.ids[(a.ids.indexOf(localId) + Math.floor(a.n * 0.4) + 1) % a.n];
@@ -889,7 +944,7 @@ async function boot() {
   const [specs, binary, laws, pics, initial] = await Promise.all(
     [
       "specimens.json",
-      "v5.wasm",
+      v1 ? "v1.wasm" : "v5.wasm",
       "settings.bin",
       "gallery.bin",
       `rules/${defaultId}.bin`,
@@ -899,15 +954,36 @@ async function boot() {
   thumbs = readGallery(await pics.arrayBuffer());
   const initialIndex = items.findIndex((item) => item.id === defaultId);
   cache.set(initialIndex, initial.arrayBuffer());
-  $("comparisonName").value = String(initialIndex);
-  colony = new Colony(await binary.arrayBuffer(), await laws.arrayBuffer());
+  if (!v1) $("comparisonName").value = String(initialIndex);
+  const Engine = v1 ? (await import("./v1/tissue.js")).Tissue : Colony;
+  colony = new Engine(await binary.arrayBuffer(), await laws.arrayBuffer());
   gallery();
-  comparisons(thumbs, (index, arm) => {
-    $("scenario").value = arm;
-    $("view").value = "pigment";
-    init(index, true);
-    $("experiment").scrollIntoView({ block: "start", behavior: "instant" });
-  });
+  if (v1) {
+    const { initGuide } = await import("./v1/guide.js");
+    initGuide(
+      items,
+      thumbs,
+      new Float32Array(await cache.get(initialIndex)),
+      async (index, arm, cut = false) => {
+        for (const opt of $("scenario").options) opt.disabled = false;
+        $("scenario").value = arm;
+        $("view").value = "pigment";
+        await init(index, true);
+        if (cut && ready && colony.index === index && colony.scenario === arm) {
+          await preset();
+          if (cutting && colony.index === index && colony.scenario === arm)
+            apply();
+        }
+        $("experiment").scrollIntoView({ block: "start", behavior: "instant" });
+      },
+    );
+  } else
+    comparisons(thumbs, (index, arm) => {
+      $("scenario").value = arm;
+      $("view").value = "pigment";
+      init(index, true);
+      $("experiment").scrollIntoView({ block: "start", behavior: "instant" });
+    });
   actions();
   await init(initialIndex);
 }

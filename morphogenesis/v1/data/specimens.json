@@ -1,0 +1,286 @@
+[
+  {
+    "id": "lizard",
+    "title": "Lizard"
+  },
+  {
+    "id": "butterfly",
+    "title": "Butterfly"
+  },
+  {
+    "id": "tropical_fish",
+    "title": "Tropical fish"
+  },
+  {
+    "id": "octopus",
+    "title": "Octopus"
+  },
+  {
+    "id": "turtle",
+    "title": "Turtle"
+  },
+  {
+    "id": "crab",
+    "title": "Crab"
+  },
+  {
+    "id": "aubergine",
+    "title": "Aubergine"
+  },
+  {
+    "id": "avocado",
+    "title": "Avocado"
+  },
+  {
+    "id": "banana",
+    "title": "Banana"
+  },
+  {
+    "id": "beetle",
+    "title": "Beetle"
+  },
+  {
+    "id": "blossom",
+    "title": "Blossom"
+  },
+  {
+    "id": "blowfish",
+    "title": "Blowfish"
+  },
+  {
+    "id": "broccoli",
+    "title": "Broccoli"
+  },
+  {
+    "id": "bug",
+    "title": "Bug"
+  },
+  {
+    "id": "carrot",
+    "title": "Carrot"
+  },
+  {
+    "id": "cherries",
+    "title": "Cherries"
+  },
+  {
+    "id": "chicken",
+    "title": "Chicken"
+  },
+  {
+    "id": "chipmunk",
+    "title": "Chipmunk"
+  },
+  {
+    "id": "clown_face",
+    "title": "Clown face"
+  },
+  {
+    "id": "cucumber",
+    "title": "Cucumber"
+  },
+  {
+    "id": "deciduous_tree",
+    "title": "Deciduous tree"
+  },
+  {
+    "id": "disguised_face",
+    "title": "Disguised face"
+  },
+  {
+    "id": "dog_face",
+    "title": "Dog face"
+  },
+  {
+    "id": "duck",
+    "title": "Duck"
+  },
+  {
+    "id": "ear_of_maize",
+    "title": "Ear of maize"
+  },
+  {
+    "id": "earth_globe_europe_africa",
+    "title": "Globe"
+  },
+  {
+    "id": "elephant",
+    "title": "Elephant"
+  },
+  {
+    "id": "eye",
+    "title": "Eye"
+  },
+  {
+    "id": "eyes",
+    "title": "Eyes"
+  },
+  {
+    "id": "fire",
+    "title": "Fire"
+  },
+  {
+    "id": "flamingo",
+    "title": "Flamingo"
+  },
+  {
+    "id": "fox_face",
+    "title": "Fox face"
+  },
+  {
+    "id": "freezing_face",
+    "title": "Freezing face"
+  },
+  {
+    "id": "frog_face",
+    "title": "Frog face"
+  },
+  {
+    "id": "front_facing_baby_chick",
+    "title": "Baby chick"
+  },
+  {
+    "id": "garlic",
+    "title": "Garlic"
+  },
+  {
+    "id": "ghost",
+    "title": "Ghost"
+  },
+  {
+    "id": "giraffe_face",
+    "title": "Giraffe face"
+  },
+  {
+    "id": "grinning_face_with_one_large_and_one_small_eye",
+    "title": "Zany face"
+  },
+  {
+    "id": "grinning_face_with_smiling_eyes",
+    "title": "Grinning face"
+  },
+  {
+    "id": "hamster_face",
+    "title": "Hamster face"
+  },
+  {
+    "id": "hot_pepper",
+    "title": "Hot pepper"
+  },
+  {
+    "id": "lady_beetle",
+    "title": "Lady beetle"
+  },
+  {
+    "id": "lemon",
+    "title": "Lemon"
+  },
+  {
+    "id": "monkey",
+    "title": "Monkey"
+  },
+  {
+    "id": "monkey_face",
+    "title": "Monkey face"
+  },
+  {
+    "id": "mushroom",
+    "title": "Mushroom"
+  },
+  {
+    "id": "orangutan",
+    "title": "Orangutan"
+  },
+  {
+    "id": "overheated_face",
+    "title": "Overheated face"
+  },
+  {
+    "id": "owl",
+    "title": "Owl"
+  },
+  {
+    "id": "parrot",
+    "title": "Parrot"
+  },
+  {
+    "id": "red_apple",
+    "title": "Red apple"
+  },
+  {
+    "id": "ringed_planet",
+    "title": "Ringed planet"
+  },
+  {
+    "id": "rose",
+    "title": "Rose"
+  },
+  {
+    "id": "shocked_face_with_exploding_head",
+    "title": "Exploding head"
+  },
+  {
+    "id": "smiling_face_with_heart_shaped_eyes",
+    "title": "Heart eyes"
+  },
+  {
+    "id": "smiling_face_with_open_mouth_and_smiling_eyes",
+    "title": "Smiling face"
+  },
+  {
+    "id": "smiling_face_with_sunglasses",
+    "title": "Sunglasses"
+  },
+  {
+    "id": "spouting_whale",
+    "title": "Spouting whale"
+  },
+  {
+    "id": "sun_with_face",
+    "title": "Sun with face"
+  },
+  {
+    "id": "thumbs_up_sign",
+    "title": "Thumbs up sign"
+  },
+  {
+    "id": "white_sun_behind_cloud_with_rain",
+    "title": "Sun shower"
+  },
+  {
+    "id": "radial0",
+    "title": "Disk",
+    "analytic": true,
+    "k": 0
+  },
+  {
+    "id": "radial3",
+    "title": "3 lobes",
+    "analytic": true,
+    "k": 3
+  },
+  {
+    "id": "radial5",
+    "title": "5 lobes",
+    "analytic": true,
+    "k": 5
+  },
+  {
+    "id": "radial7",
+    "title": "7 lobes",
+    "analytic": true,
+    "k": 7
+  },
+  {
+    "id": "radial9",
+    "title": "9 lobes",
+    "analytic": true,
+    "k": 9
+  },
+  {
+    "id": "radial-1",
+    "title": "Ring",
+    "analytic": true,
+    "k": -1
+  }
+]

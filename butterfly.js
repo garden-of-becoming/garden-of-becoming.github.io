@@ -1,11 +1,11 @@
 import { founderHold, stepTime } from "./morphogenesis/pace.js";
-import { drawPreview } from "./morphogenesis/render.js?v=6";
+import { drawPreview } from "./morphogenesis/render.js?v=7";
 
 const canvas = document.getElementById("butterfly");
 const button = document.getElementById("butterfly-toggle");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const frames = [];
-const end = 240;
+const end = 320;
 let worker,
   requested = -1,
   visible = false,
@@ -31,7 +31,7 @@ function buffer() {
   if (!worker) {
     try {
       worker = new Worker(
-        new URL("./morphogenesis/preview-worker.js", import.meta.url),
+        new URL("./morphogenesis/v1/preview.js", import.meta.url),
         { type: "module" },
       );
     } catch {

@@ -3,6 +3,27 @@ const tau = 2 * Math.PI;
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const sprites = new Map();
 function color(a, i, mode, clone, pulse) {
+  if (mode === "shape") {
+    const x = Math.round(120 + 116 * Math.tanh(a[6 * i + 2] / 6));
+    const y = Math.round(120 + 116 * Math.tanh(a[6 * i + 3] / 6));
+    return (
+      "rgb(" +
+      [x, 88 + Math.round(y * 0.53), y]
+        .map((v) => Math.round(v / 8) * 8)
+        .join(",") +
+      ")"
+    );
+  }
+  if (mode === "age" || mode === "activator") {
+    const v =
+      Math.round(48 * clamp(mode === "age" ? a[6 * i + 4] / 147 : pulse[i])) /
+      48;
+    return (
+      "rgb(" +
+      [57 + 197 * v, 123 + 89 * v, 189 - 111 * v].map(Math.round).join(",") +
+      ")"
+    );
+  }
   if (mode === "pulse") {
     const u = Math.round((50 * pulse[i]) / (0.22 + pulse[i])) / 50;
     return (
@@ -321,7 +342,7 @@ export class TissueView {
     c.save();
     for (let i = 0; i + 1 < f.n; i++) {
       const slot = f.origin[i];
-      if (slot !== f.origin[i + 1]) continue;
+      if (slot !== f.origin[i + 1] || nodes[f.ids[i + 1]].bud) continue;
       const parent = previous.ids[slot];
       const focus =
         id !== 1 && (id === parent || id === f.ids[i] || id === f.ids[i + 1]);
@@ -365,7 +386,10 @@ export class TissueView {
     this.ui.magnification(this.zoom);
     c.clearRect(0, 0, w, h);
     let selected = null;
-    const R = Math.max(1.7, (this.mode === "pigment" ? 0.0136 : 0.0116) * sc);
+    const R = Math.max(
+      f.v1 ? 1.18 : 1.7,
+      (f.radius ?? (this.mode === "pigment" ? 0.0136 : 0.0116)) * sc,
+    );
     const showFamily = id !== 1 && !this.ui.cutting();
     const shade = showFamily && this.census.live[id] > 0;
     for (let i = 0; i < f.n; i++) {
@@ -557,11 +581,11 @@ export function localDiagram(canvas, f, id, lesson) {
 export function drawDivision(canvas, record, mode, nodes, phase) {
   const { ctx: c, w, h } = size(canvas);
   if (!w || !h) return;
-  const { previous, frame, mother, first } = record;
+  const { previous, frame, mother, first, second = first + 1 } = record;
   const xy = (f, i) => [f.values[i * 6], -f.values[i * 6 + 1]];
   const old = xy(previous, mother),
     a = xy(frame, first),
-    b = xy(frame, first + 1);
+    b = xy(frame, second);
   const mid = a.map((x, k) => (x + b[k]) / 2);
   const d = Math.hypot(a[0] - b[0], a[1] - b[1]);
   const border = w * 0.34;
@@ -619,11 +643,11 @@ export function drawDivision(canvas, record, mode, nodes, phase) {
   else {
     circle(sprite(frame, first), one, r);
     c.globalAlpha = clamp(phase * 4);
-    circle(sprite(frame, first + 1), two, r);
+    circle(sprite(frame, second), two, r);
     c.globalAlpha = 1;
   }
   marks(c, origin, one, two, r, phase);
-  labelPair(c, one, two, r, frame.ids[first], frame.ids[first + 1], phase);
+  labelPair(c, one, two, r, frame.ids[first], frame.ids[second], phase);
   c.restore();
 }
 
@@ -634,14 +658,15 @@ export function drawPreview(canvas, from, to = from, amount = 0) {
   const c = canvas.getContext("2d");
   const t = from.t + amount;
   // A smooth camera path around the butterfly's expanding wings.
-  const span =
-    t < 60
+  const span = from.v1
+    ? from.span * (1 - amount) + to.span * amount
+    : t < 60
       ? 0.155 + 2.835 * Math.sin(((t / 60) * Math.PI) / 2) ** 1.38
       : t < 140
         ? 2.34 + 0.65 * (0.5 + 0.5 * Math.cos(((t - 60) * Math.PI) / 80))
         : 2.34;
   const scale = side / span;
-  const R = 0.0136 * scale;
+  const R = (from.radius ?? 0.0136) * scale;
   const u = amount * amount * (3 - 2 * amount);
   c.clearRect(0, 0, side, side);
   for (let i = 0; i < to.n; i++) {

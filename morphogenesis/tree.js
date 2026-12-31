@@ -125,7 +125,7 @@ export class Lineage {
     c.clearRect(0, 0, w, h);
     const nodes = model.nodes,
       last = model.frames[t].total;
-    const kids = (id) => (nodes[id].end <= t ? nodes[id].children : []);
+    const kids = (id) => nodes[id].children.filter((child) => child <= last);
     const parents = new Set();
     for (let id = selected; id; id = nodes[id].parent) parents.add(id);
     const height = h - (small ? 0 : 52),
@@ -147,9 +147,8 @@ export class Lineage {
     function visit(id, g) {
       const pair = kids(id);
       if (g < limit && pair.length) {
-        visit(pair[0], g + 1);
-        visit(pair[1], g + 1);
-        x[id] = (x[pair[0]] + x[pair[1]]) * 0.5;
+        for (const child of pair) visit(child, g + 1);
+        x[id] = (x[pair[0]] + x[pair[pair.length - 1]]) * 0.5;
       } else x[id] = leaves++ + 0.5;
       order.push(id);
       y[id] = g;

@@ -1,0 +1,396 @@
+.learn .prose {
+  width: min(91%, 1110px);
+  margin: auto;
+}
+.learn p {
+  color: #b7c8de;
+  font-size: 15px;
+  line-height: 1.75;
+  margin: 10px 0 21px;
+}
+.learn h3,
+.learn h4 {
+  font: 550 18px/1.4 var(--sans, system-ui);
+  letter-spacing: -0.018em;
+  color: #e7f1ff;
+  margin: 0;
+}
+.learn h2:not(:first-child) {
+  margin-top: 76px;
+  padding-top: 58px;
+  border-top: 1px solid var(--edge);
+}
+.learn .note,
+.links,
+.math p {
+  font-size: 14px;
+  color: #a3b8d1;
+}
+.bench {
+  border: 1px solid #29415a;
+  background: #0b182a;
+  border-radius: 15px;
+  padding: 24px;
+  margin: 25px 0 16px;
+}
+.probe {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr) 192px;
+  align-items: center;
+  gap: 26px;
+}
+#ops,
+#knobs {
+  display: grid;
+  gap: 10px;
+}
+#ops button,
+.repairButtons button {
+  color: #c8d8e9;
+  border: 1px solid #2d4560;
+  padding: 12px;
+  font-size: 14px;
+  border-radius: 9px;
+  text-align: left;
+  background: transparent;
+}
+#ops button[aria-pressed="true"] {
+  background: #14353f;
+  border-color: #569c9e;
+  color: #adf5de;
+}
+#ops button:hover,
+.repairButtons button:hover,
+#outlines button:hover,
+#effects button:hover {
+  border-color: var(--life);
+  background: #102939;
+}
+.contactField {
+  position: relative;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #061020;
+  border: 1px solid #23364c;
+}
+#contactField {
+  display: block;
+  width: 100%;
+  height: clamp(345px, 31vw, 410px);
+  cursor: grab;
+  touch-action: none;
+}
+#contactField:active {
+  cursor: grabbing;
+}
+#contactField:focus-visible {
+  outline-offset: -4px;
+}
+.contactField span {
+  pointer-events: none;
+  position: absolute;
+  left: 14px;
+  font-size: 12px;
+  color: #a6bfdc;
+  line-height: 1.35;
+}
+#senseCount {
+  top: 10px;
+}
+#fieldKey {
+  bottom: 10px;
+}
+#knobs {
+  gap: 18px;
+}
+#knobs label {
+  font-size: 14px;
+  color: #b5c7de;
+}
+#knobs output {
+  float: right;
+  color: #c2ecdf;
+  font-variant-numeric: tabular-nums;
+}
+#knobs input[type="range"] {
+  display: block;
+  width: 100%;
+  margin: 8px 0 0;
+}
+#knobs input {
+  accent-color: #8dd8c6;
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.calculation,
+.plots,
+.repairRow,
+.fitSteps {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px;
+}
+.calculation {
+  padding: 25px 0 15px;
+  align-items: center;
+  min-height: 164px;
+}
+.calculation p,
+.repairRow p,
+.fitSteps p,
+#effects p {
+  font-size: 14px;
+  margin: 6px 0;
+}
+.calculation > div + div {
+  text-align: center;
+  font:
+    17px/1.75 Georgia,
+    serif;
+  color: #cbdaee;
+}
+#answer {
+  color: var(--life);
+  font:
+    15px/1.6 ui-monospace,
+    monospace;
+  white-space: pre-wrap;
+}
+.plots {
+  gap: 16px;
+}
+.plots > div {
+  background: #081322;
+  padding: 14px 16px 9px;
+  border-radius: 8px;
+}
+.plots canvas {
+  display: block;
+  width: 100%;
+  height: 146px;
+}
+.plots h4 {
+  font-size: 14px;
+  color: #c6d8ee;
+  margin-bottom: 5px;
+}
+.plots h4 span {
+  float: right;
+  color: #96b2ce;
+  font-family: Georgia, serif;
+}
+.math {
+  border-top: 1px solid #2d4056;
+  padding-top: 18px;
+}
+.math summary {
+  cursor: pointer;
+  color: var(--life);
+  font-size: 15px;
+}
+.math > div {
+  max-width: 880px;
+}
+.math .mathline {
+  color: #cfe4f9;
+  font:
+    18px/1.6 Georgia,
+    serif;
+}
+#effects > div {
+  display: grid;
+  grid-template-columns: 1.18fr 1fr 1fr;
+  align-items: center;
+  gap: 20px;
+  margin: 17px 0;
+}
+#effects > div > div {
+  padding-right: 22px;
+}
+#effects button,
+#outlines button {
+  border: 1px solid #24364e;
+  background: #0a1629;
+  border-radius: 12px;
+  cursor: pointer;
+  color: #daebfc;
+  text-align: center;
+  padding: 12px;
+  min-width: 0;
+}
+#effects canvas,
+#outlines canvas,
+.repairRow canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+#effects canvas {
+  width: min(100%, 220px);
+  margin: auto;
+}
+#effects button span,
+#outlines button span {
+  font-size: 15px;
+  display: block;
+}
+#effects button small,
+#outlines button small {
+  color: var(--life);
+  font-size: 13px;
+}
+#outlines {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 12px;
+  margin: 24px 0 16px;
+}
+.repairRow canvas {
+  max-width: 300px;
+  margin: 10px 0;
+}
+.repairButtons {
+  display: flex;
+  gap: 14px;
+  margin: 20px 0;
+  flex-wrap: wrap;
+}
+.repairButtons button {
+  color: var(--life);
+}
+.fitSteps {
+  grid-template-columns: repeat(3, 1fr);
+  margin: 24px 0;
+}
+.fitSteps h3 {
+  border-bottom: 1px solid #335570;
+  padding-bottom: 13px;
+  color: #b2d8ed;
+}
+.fitSteps > div:not(:last-child) h3:after {
+  float: right;
+  content: "→";
+  color: var(--life);
+}
+.learn .links {
+  font-size: 14px;
+  margin: 22px 0 0;
+  line-height: 2.1;
+}
+.links a {
+  color: var(--life);
+}
+@media (max-width: 1000px) {
+  .probe {
+    grid-template-columns: minmax(0, 1fr) 190px;
+    gap: 16px;
+  }
+  #ops {
+    grid-column: 1/-1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  #ops button {
+    padding: 8px;
+    font-size: 13px;
+  }
+  #outlines {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+@media (max-width: 720px) {
+  header.measure nav {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  header.measure nav a {
+    font-size: 12px;
+  }
+  header.measure {
+    height: auto;
+    min-height: 60px;
+    flex-wrap: wrap;
+    gap: 5px;
+    padding: 8px 0;
+  }
+  #ops button {
+    font-size: 12px;
+  }
+  .bench {
+    padding: 12px;
+  }
+  .probe,
+  .calculation,
+  .plots,
+  .repairRow,
+  .fitSteps {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  #knobs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 15px;
+  }
+  #knobs label {
+    font-size: 13px;
+  }
+  #knobs button {
+    grid-column: 1/-1;
+    justify-self: center;
+  }
+  #contactField {
+    height: 310px;
+  }
+  #effects > div {
+    grid-template-columns: 1fr 1fr;
+    gap: 9px;
+  }
+  #effects > div > div {
+    grid-column: 1/-1;
+    padding: 6px 0 0;
+  }
+  #outlines {
+    gap: 7px;
+  }
+  #effects button,
+  #outlines button {
+    padding: 6px 4px;
+  }
+  #effects button span,
+  #outlines button span {
+    font-size: 13px;
+  }
+  #effects button small,
+  #outlines button small {
+    font-size: 11px;
+  }
+  .learn h2:not(:first-child) {
+    margin-top: 38px;
+    padding-top: 32px;
+  }
+  .learn p {
+    font-size: 14px;
+  }
+  .repairRow canvas {
+    max-width: 210px;
+    margin: auto;
+  }
+  .plots canvas {
+    height: 128px;
+  }
+}
+#knobs input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  margin: 0;
+}
+#knobs .check {
+  white-space: nowrap;
+}
