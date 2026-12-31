@@ -1,7 +1,7 @@
-import { Colony } from "./colony.js?v=2";
+import { Colony } from "./colony.js?v=5";
 import { Lineage, status, point } from "./tree.js";
-import { TissueView, localDiagram, drawDivision } from "./render.js?v=2";
-import { readPalettes } from "./colors.js";
+import { TissueView, localDiagram, drawDivision } from "./render.js?v=5";
+import { readGallery, thumbnail, comparisons, readCell } from "./figures.js";
 
 const $ = (id) => document.getElementById(id),
   all = (s) => Array.from(document.querySelectorAll(s));
@@ -9,11 +9,11 @@ const show = (id, on) => ($(id).hidden = !on);
 const toggle = (id, on) => $(id).setAttribute("aria-pressed", on);
 const count = (v) => v.toLocaleString("en-US");
 
-const normalTip = "Select a cell to replay its birth, or switch to Cut.";
-let camera = [0, 0, 2.32],
-  colony,
+const normalTip = "Select a cell to replay its birth.";
+let colony,
   items,
-  palettes,
+  bleaching = false,
+  trails = true,
   thumbs,
   step = 0,
   limit = 512,
@@ -25,7 +25,6 @@ let camera = [0, 0, 2.32],
 let genealogy,
   diagram,
   localId = 1,
-  lesson = 0,
   near = false,
   token = 0,
   next = 0,
@@ -59,13 +58,13 @@ const tissue = new TissueView($("body"), {
   marks: (n, strokes) => {
     $("marked").textContent = count(n) + " cells";
     $("undo").disabled = $("clear").disabled = !strokes;
-    $("apply").disabled = !n || n === current().n;
+    $("apply").disabled = !n || (!bleaching && n === current().n);
     if (cutting)
       hint(
-        n === current().n
-          ? "Leave at least one cell alive."
+        n === current().n && !bleaching
+          ? "Leave one cell alive."
           : n
-            ? "Confirm the cut to resume growth."
+            ? "Confirm or keep marking."
             : cutHint(),
       );
   },
@@ -151,19 +150,6 @@ function treeDraw() {
     relatives(id);
   }
 }
-// Recompute the local crowding term from the same pre-move positions as observe().
-function crowding(frame, i) {
-  let sum = 0;
-  const v = frame.values,
-    spacing = colony.bank[1];
-  for (let j = 0; j < frame.n; j++)
-    if (j !== i) {
-      const squared =
-        (v[j * 6] - v[i * 6]) ** 2 + (v[j * 6 + 1] - v[i * 6 + 1]) ** 2;
-      sum += Math.max(0, 1 - squared / (4 * spacing * spacing));
-    }
-  return sum;
-}
 function updateDiagram() {
   if (!ready || !nearVisible) return;
   const f = current();
@@ -171,31 +157,11 @@ function updateDiagram() {
     const i = f.ids.findIndex((id) => genealogy.family[id]);
     localId = f.ids[i < 0 ? Math.floor(f.n / 2) : i];
   }
-  diagram = localDiagram($("neighbors"), f, localId, lesson);
+  diagram = localDiagram($("neighbors"), f, localId, 1);
   if (diagram) {
     $("neighborsInfo").textContent =
       diagram.n + " nearby " + (diagram.n === 1 ? "cell" : "cells");
-    const start = f.ids.indexOf(localId) * 6 + 2,
-      channels = f.values.subarray(start, start + 3);
-    channels.forEach(
-      (value, k) => ($("ch" + k).textContent = value.toFixed(3)),
-    );
-    const score = colony.response(channels),
-      density = crowding(f, f.ids.indexOf(localId));
-    $("propensity").textContent = score.toFixed(3);
-    $("scoreCursor").style.left = Math.max(0, Math.min(100, score * 100)) + "%";
-    const message =
-      score > 0.61
-        ? density < 5
-          ? "This cell clears both thresholds for a division attempt."
-          : "Crowding blocks division despite a high score."
-        : score < 0.37
-          ? density > 0
-            ? "This cell can die if checked."
-            : "An isolated cell is spared at a low score."
-          : "The score is in the survival band.";
-    $("decision").textContent =
-      "Crowding " + density.toFixed(2) + ". " + message;
+    readCell(colony, f, localId);
     $("scopeReplay").disabled = localId === 1;
   }
 }
@@ -211,9 +177,8 @@ function refresh(phase = 1) {
     $("view").value,
     id,
     genealogy,
-    camera,
     colony.frames[step - 1],
-    palettes[colony.index],
+    trails,
     phase,
     playing,
   );
@@ -230,13 +195,10 @@ function refresh(phase = 1) {
         f.n <= 20 ||
         (id !== 1 && (node.born === step || (divided && node.end === step)))),
   );
-  $("viewSource").textContent = {
-    emoji: "Reference colors",
-    pigment: "Self-organized spots",
-    signals: "Three local signals",
-    family: "Lineage colors",
-    motion: "24-step trails · 100×",
-  }[$("view").value];
+  $("exchange").textContent = f.transmit ? "Exchange on" : "Exchange off";
+  toggle("exchange", f.transmit);
+  if (!busy) $("scenario").value = colony.scenario;
+  $("bleachMode").disabled = busy;
   $("population").textContent = count(f.n) + (f.n === 1 ? " cell" : " cells");
   $("step").textContent = "Step " + step;
   $("position").max = limit;
@@ -249,7 +211,6 @@ function refresh(phase = 1) {
     f.deaths +
     " " +
     (f.deaths === 1 ? "death" : "deaths") +
-    " this step" +
     (f.removed ? " · " + f.removed + " removed" : "");
   show("traceGrowth", !cutting && colony.injuries.some((e) => e.t < step));
   $("tryCut").disabled = busy || f.n < 3 || cutting;
@@ -267,7 +228,7 @@ function refresh(phase = 1) {
       $("hint").textContent.startsWith("Cell #")
     )
       hint(normalTip);
-    if (id !== 1 && $("view").value === "motion" && node.end > step) {
+    if (id !== 1 && trails && node.end > step) {
       let j = f.ids.indexOf(id),
         distance = 0;
       const start = Math.max(node.born, step - 24);
@@ -290,7 +251,7 @@ function refresh(phase = 1) {
               distance.toFixed(6) +
               " units over " +
               (step - start) +
-              " steps. Trails are enlarged 100×."),
+              " steps."),
       );
     } else if (id !== 1) {
       const parent = divided ? node : colony.nodes[node.parent];
@@ -301,7 +262,7 @@ function refresh(phase = 1) {
           parent.children.join(" + #") +
           " at step " +
           parent.end +
-          ". Select empty space to clear.",
+          ".",
       );
     } else if (f.n <= 20 && f.births && selected === 1) {
       const parent = colony.nodes[colony.nodes[f.total].parent];
@@ -334,7 +295,7 @@ function play(run) {
     .querySelector("use")
     .setAttribute("href", run ? "#pause" : "#play");
   if (run) {
-    if (!step) hint("One founder cell. Watch it divide into two daughters.");
+    if (!step) hint("Growth begins with one cell.");
     schedule();
   } else if (ready && tissue.f && tissue.amount < 1) tissue.interpolate(1);
 }
@@ -358,7 +319,7 @@ function loop(now) {
   requestID = 0;
   if (!playing || !visible || document.hidden) return;
   // Give the founder its own moment on screen before the first split.
-  if (!next) next = now + (step === 0 ? 1400 / Number($("speed").value) : 0);
+  if (!next) next = now + (step === 0 ? 1100 / Number($("speed").value) : 0);
   // Never catch up a long stall by skipping several visible divisions.
   if (now - next > 120) next = now;
   const initial = step,
@@ -383,7 +344,15 @@ function loop(now) {
                 : 35) / Number($("speed").value);
     next += duration;
     if (!forward()) break;
-    if (opening && step === 160) {
+    if (step === 48 && (colony.scenario === 1 || colony.scenario === 2)) {
+      hint(
+        colony.scenario === 1
+          ? "Active motion stops here."
+          : "Division stops here.",
+      );
+      next += 850;
+    }
+    if (opening && step === 240) {
       opening = false;
       play(false);
       hint(normalTip);
@@ -401,6 +370,7 @@ function loop(now) {
 }
 async function seek(to) {
   opening = false;
+  if (!ready || !$("loading").hidden) return false;
   const my = ++token;
   play(false);
   if (cutting) tissue.clear();
@@ -430,7 +400,7 @@ async function seek(to) {
   return true;
 }
 function pauseOrRun() {
-  if (!ready) return;
+  if (!ready || !$("loading").hidden) return;
   if (busy) {
     ++token;
     busy = false;
@@ -443,16 +413,22 @@ function pauseOrRun() {
 }
 function cutHint() {
   return tissue.kind === "pen"
-    ? "Paint over cells to remove them. Multiple strokes are allowed."
-    : "Draw a closed loop around the cells to remove.";
+    ? "Drag across cells to mark them."
+    : "Draw around the cells.";
 }
-function setTool(on) {
+function setTool(on, bleach = false) {
   if (!ready || busy) return;
   play(false);
   cutting = on;
+  bleaching = on && bleach;
+  toggle("bleachMode", bleaching);
+  show("bleachTools", bleaching);
+  $("editTitle").textContent = bleaching ? "Bleach" : "Cut tissue";
+  $("applyName").textContent = bleaching ? "Bleach selection" : "Cut & regrow";
+  tissue.bleach = bleaching;
   selected = 1;
   toggle("inspectMode", !on);
-  toggle("cutMode", on);
+  toggle("cutMode", on && !bleaching);
   show("genealogy", !on);
   show("edit", on);
   show("tooltip", false);
@@ -468,31 +444,37 @@ function mode(kind) {
   hint(cutHint());
   tissue.render();
 }
-function apply() {
-  if (busy || !cutting || $("apply").disabled) return;
-  const n = tissue.marked.size;
-  if (!colony.excise(step, tissue.marked)) return;
+function intervene(kind, indices) {
+  if (!ready || busy) return;
+  if (!colony.edit(step, indices, kind, !current().transmit)) return;
   opening = false;
-  limit = Math.max(limit, step + 220);
+  limit = Math.max(limit, step + 180);
   scars();
   setTool(false);
+  if (kind !== "cut") $("view").value = "pigment";
   hint(
-    count(n) +
-      " cells removed at step " +
-      step +
-      ". Watch the edge of the wound.",
+    kind === "exchange"
+      ? current().transmit
+        ? "Pigment exchange restored."
+        : "Pigment exchange paused."
+      : count(indices.size) +
+          (kind === "cut" ? " cells removed." : " cells bleached."),
   );
   play(true);
-  next = performance.now() + 650;
+  next = performance.now() + 600;
+}
+function apply() {
+  if (!cutting || $("apply").disabled) return;
+  intervene(bleaching ? "bleach" : "cut", new Set(tissue.marked));
 }
 async function preset() {
   if (!ready) return;
   if (cutting) setTool(false);
-  if (step < 100 && !(await seek(160))) return;
+  if (step < 100 && !(await seek(240))) return;
   tissue.resetCamera();
   setTool(true);
   tissue.preset("right");
-  hint("Previewing a right cut. Confirm to regrow, or edit the selection.");
+  hint("Confirm the cut or edit the selection.");
 }
 function csv() {
   const url = URL.createObjectURL(
@@ -519,25 +501,9 @@ function openTree(branch) {
   $("tree").scrollTop = 0;
   switchTree(branch);
 }
+const cache = new Map();
 function thumb(c, index) {
-  const ctx = c.getContext("2d"),
-    w = c.width;
-  ctx.clearRect(0, 0, w, w);
-  const preview = palettes[index].preview;
-  const data = thumbs.subarray(1600 * index, 1600 * (index + 1)),
-    scale = w / 256;
-  for (let j = 0; j < data.length; j += 2) {
-    ctx.fillStyle = preview[j / 2];
-    ctx.beginPath();
-    ctx.arc(
-      data[j] * scale,
-      w - data[j + 1] * scale,
-      Math.max(0.9, scale * 4),
-      0,
-      Math.PI * 2,
-    );
-    ctx.fill();
-  }
+  thumbnail(c, thumbs[index]);
 }
 function gallery() {
   items.forEach((item, i) => {
@@ -553,17 +519,53 @@ function gallery() {
       init(i);
     };
     $("specimens").append(b);
+    if (i < 3) {
+      const tab = document.createElement("button"),
+        icon = document.createElement("canvas");
+      tab.setAttribute("aria-label", item.title);
+      tab.title = item.title;
+      icon.width = icon.height = 100;
+      icon.setAttribute("aria-hidden", "true");
+      const label = document.createElement("span");
+      label.textContent = item.title;
+      tab.append(icon, label);
+      thumb(icon, i);
+      tab.onclick = () => init(i);
+      $("favorites").append(tab);
+    }
   });
 }
-function init(i, explicitReplay = false) {
+async function init(i, explicitReplay = false) {
   play(false);
+  const gen = ++token;
+  busy = true;
+  const scenario = Number($("scenario").value);
+  const id = items[i].id;
+  if (!cache.has(i)) {
+    show("loading", true);
+    $("loading").textContent = "Loading " + items[i].title.toLowerCase() + "…";
+    cache.set(
+      i,
+      load("rules/" + id + ".bin").then((r) => r.arrayBuffer()),
+    );
+  }
+  let data;
+  try {
+    data = await cache.get(i);
+  } catch (err) {
+    cache.delete(i);
+    if (gen === token) {
+      busy = false;
+      show("loading", false);
+      hint("Could not load this specimen. Try again.");
+    }
+    return;
+  }
+  if (gen !== token) return;
+  // Drop the previous view before its trail indices go out of scope.
+  tissue.f = null;
+  colony.init(i, data, scenario);
   busy = false;
-  token++;
-  const pts = thumbs.subarray(i * 1600, (i + 1) * 1600);
-  let extent = 0;
-  for (const v of pts) extent = Math.max(extent, Math.abs(v - 127) / 98);
-  camera = [0, 0, Math.max(2.18, 2 * extent + 0.21)];
-  colony.init(i);
   ready = true;
   selected = 1;
   localId = 1;
@@ -572,7 +574,11 @@ function init(i, explicitReplay = false) {
   tissue.resetCamera();
   mini.reset();
   scars();
-  $("name").textContent = items[i].title;
+  $("name").textContent = i < 3 ? "All 62" : items[i].title;
+  $("tiny").hidden = i < 3;
+  $("choose").querySelector("svg").style.display = i < 3 ? "block" : "none";
+  $("choose").title = "Browse all specimens";
+  all("#favorites button").forEach((b, j) => toggleButton(b, i === j));
   $("choose").setAttribute(
     "aria-label",
     "Choose specimen, currently " + items[i].title,
@@ -602,7 +608,6 @@ function renderSplit() {
     $("splitCanvas"),
     split,
     $("view").value,
-    palettes[colony.index],
     colony.nodes,
     Number($("splitTime").value) / 1000,
   );
@@ -648,15 +653,6 @@ function watchDivision(target = liveId()) {
     "Step " +
     frame.t +
     (frame !== colony.frames[frame.t] ? " · before cut" : "");
-  const updated = frame.values.subarray(first * 6 + 2, first * 6 + 5);
-  const score = colony.response(updated),
-    density = crowding(previous, split.mother);
-  $("splitEvidence").textContent =
-    "The parent’s updated score was " +
-    score.toFixed(4) +
-    " (above 0.61). Crowding was " +
-    density.toFixed(3) +
-    " (below 5). A random division attempt found room for both daughters.";
   $("division").showModal();
   $("division").scrollTop = 0;
   $("splitTime").value = 1000;
@@ -703,14 +699,30 @@ function actions() {
   };
   $("playPause").onclick = pauseOrRun;
   $("restartSim").onclick = () => init(colony.index, true);
+  $("scenario").onchange = () => init(colony.index, true);
+  $("trails").onclick = () => {
+    trails = !trails;
+    toggle("trails", trails);
+    refresh();
+  };
+  $("bleachMode").onclick = () => {
+    setTool(true, true);
+    if (cutting) mobileTool();
+  };
+  $("bleachAll").onclick = () =>
+    intervene("bleach", new Set(current().ids.keys()));
+  $("exchange").onclick = () => intervene("exchange", new Set());
   $("position").oninput = (e) => seek(Number(e.target.value));
   $("view").onchange = () => refresh();
   $("inspectMode").onclick = () => setTool(false);
   $("cutMode").onclick = () => {
     setTool(true);
-    if (matchMedia("(max-width:800px)").matches && cutting)
-      $("stage").scrollIntoView({ block: "start", behavior: "instant" });
+    if (cutting) mobileTool();
   };
+  function mobileTool() {
+    if (matchMedia("(max-width:800px)").matches)
+      $("stage").scrollIntoView({ block: "start", behavior: "instant" });
+  }
   $("traceGrowth").onclick = () => {
     const injury = colony.injuries.filter((e) => e.t < step).at(-1);
     if (!injury) return;
@@ -739,10 +751,6 @@ function actions() {
       );
   };
   $("tryCut").onclick = preset;
-  $("lessonCut").onclick = async () => {
-    if ((await preset()) === false) return;
-    $("experiment").scrollIntoView();
-  };
   $("apply").onclick = apply;
   $("cancelCut").onclick = () => setTool(false);
   $("pen").onclick = () => mode("pen");
@@ -879,17 +887,6 @@ function actions() {
       updateDiagram();
     }
   };
-  all(".lesson details").forEach(
-    (d, i) =>
-      (d.ontoggle = () => {
-        if (!d.open) return;
-        lesson = i;
-        all(".lesson details").forEach((other) => {
-          if (other !== d) other.open = false;
-        });
-        updateDiagram();
-      }),
-  );
 }
 async function load(url) {
   const r = await fetch("data/" + url);
@@ -897,22 +894,28 @@ async function load(url) {
   return r;
 }
 async function boot() {
-  const [specs, binary, laws, pics, dyes] = await Promise.all(
+  const [specs, binary, laws, pics, initial] = await Promise.all(
     [
       "specimens.json",
-      "tissue.wasm",
-      "response.bin",
-      "previews.bin",
-      "colors.bin",
+      "v5.wasm",
+      "settings.bin",
+      "gallery.bin",
+      "rules/lizard.bin",
     ].map(load),
   );
   items = await specs.json();
-  palettes = readPalettes(await dyes.arrayBuffer(), items.length);
-  thumbs = new Uint8Array(await pics.arrayBuffer());
+  thumbs = readGallery(await pics.arrayBuffer());
+  cache.set(0, initial.arrayBuffer());
   colony = new Colony(await binary.arrayBuffer(), await laws.arrayBuffer());
   gallery();
+  comparisons(thumbs, (index, arm) => {
+    $("scenario").value = arm;
+    $("view").value = "pigment";
+    init(index, true);
+    $("experiment").scrollIntoView({ block: "start", behavior: "instant" });
+  });
   actions();
-  init(0);
+  await init(0);
 }
 boot().catch((err) => {
   console.error(err);

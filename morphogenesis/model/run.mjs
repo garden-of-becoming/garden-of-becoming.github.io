@@ -2,7 +2,7 @@
 import { existsSync, readFileSync as read } from "node:fs";
 import { Colony } from "../colony.js";
 const local = (name) => new URL(name, import.meta.url);
-const [name = "lizard", t = "160", file] = process.argv.slice(2);
+const [name = "lizard", t = "240", file] = process.argv.slice(2);
 const names = JSON.parse(read(local("../data/specimens.json")));
 const index = names.findIndex((item) => item.id === name);
 if (index < 0 || !Number.isInteger(+t) || +t < 0 || +t > 512)
@@ -11,20 +11,12 @@ if (index < 0 || !Number.isInteger(+t) || +t < 0 || +t > 512)
   );
 const wasm = existsSync(local("tissue.wasm"))
   ? local("tissue.wasm")
-  : local("../data/tissue.wasm");
+  : local("../data/v5.wasm");
 const buffer = (bytes) =>
   bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
-const c = new Colony(read(wasm), buffer(read(local("../data/response.bin"))));
-if (file) {
-  const table = new Float32Array(buffer(read(file)));
-  if (table.length !== 1921 || table[0] !== 0 || !table.every(Number.isFinite))
-    throw Error("Expected a 384-term rule from fit.py");
-  for (let i = 0; i < 384; i++) {
-    c.bank.set(table.subarray(1 + i * 5, 5 + i * 5), 24 + i * 4);
-    c.bank[1560 + index * 384 + i] = table[5 + i * 5];
-  }
-}
-c.init(index, 11000);
+const c = new Colony(read(wasm), buffer(read(local("../data/settings.bin"))));
+const weights = buffer(read(file || local("../data/rules/" + name + ".bin")));
+c.init(index, weights);
 for (let i = 0; i < +t; i++)
   if (!c.advance()) throw Error("Population limit or extinction");
 console.error(name, "step", t, c.frames.at(-1).n, "living cells");

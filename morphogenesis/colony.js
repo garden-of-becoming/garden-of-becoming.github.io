@@ -1,7 +1,7 @@
 // Each frame stores the live particles in simulation order and a parallel array
 // of lineage IDs. The simulator only receives the model and an excision mask.
 export class Colony {
-  constructor(wasm, bank) {
+  constructor(wasm, settings) {
     this.api = new WebAssembly.Instance(new WebAssembly.Module(wasm), {
       wasi_snapshot_preview1: {
         fd_close: () => 8,
@@ -10,35 +10,34 @@ export class Colony {
       },
     }).exports;
     this.api._initialize();
-    this.bank = new Float32Array(bank);
+    this.settings = new Float32Array(settings);
   }
-  init(index, seed = 11000) {
-    const { api, bank } = this;
-    const table = new Float32Array(api.memory.buffer, api.coefficients(), 1945);
-    table.set(bank.subarray(0, 24));
-    table[24] = 0;
-    for (let i = 0; i < 384; i++) {
-      table.set(bank.subarray(24 + i * 4, 28 + i * 4), 25 + i * 5);
-      table[29 + i * 5] = bank[1560 + index * 384 + i];
-    }
-    api.start(seed);
+  init(index, weights, scenario = 0, seed = 14000) {
+    const { api } = this;
+    const law = new Float32Array(weights);
+    if (
+      law.length !== 28812 ||
+      law[0] !== 2400 ||
+      !law.every(Number.isFinite) ||
+      this.settings.length !== 50 ||
+      !(law[1] > 0) ||
+      !(law[2] > 0)
+    )
+      throw Error("Invalid V5 rule");
+    const params = new Float32Array(
+      api.memory.buffer,
+      api.coefficients(),
+      28862,
+    );
+    params.set(this.settings);
+    params.set(law, 50);
+    api.start(seed, scenario);
+    this.scenario = scenario;
     this.index = index;
     this.frames = [];
     this.nodes = [null];
     this.injuries = [];
     this.remember(0, Uint32Array.of(this.birth(0, 0)), 0, 0, 0);
-  }
-  response(h) {
-    // Evaluate the scalar response of the visible signals for the microscope.
-    const a = this.bank;
-    let value = 0;
-    for (let i = 0; i < 384; i++) {
-      const k = 24 + i * 4;
-      const d =
-        (h[0] - a[k]) ** 2 + (h[1] - a[k + 1]) ** 2 + (h[2] - a[k + 2]) ** 2;
-      value += a[1560 + this.index * 384 + i] / (1 + d * a[k + 3]) ** 2;
-    }
-    return value;
   }
   birth(parent, t) {
     const id = this.nodes.length,
@@ -70,17 +69,20 @@ export class Colony {
     const raw = new Float32Array(
       p.memory.buffer,
       p.particles(),
-      ids.length * 10,
+      ids.length * 7,
     );
-    // Retain just position, three signals and pigment activity.
+    // Position, three signals and packed RGB. Pulse is stored separately.
     const values = new Float32Array(ids.length * 6);
+    const pulse = new Float32Array(ids.length);
+    let extent = 0;
     let mx = 0,
       my = 0;
     for (let i = 0; i < ids.length; i++) {
       const j = i * 6,
-        k = i * 10;
-      for (let l = 0; l < 5; l++) values[j + l] = raw[k + l];
-      values[j + 5] = raw[k + 8];
+        k = i * 7;
+      for (let l = 0; l < 6; l++) values[j + l] = raw[k + l];
+      pulse[i] = raw[k + 6];
+      extent = Math.max(extent, Math.abs(raw[k]), Math.abs(raw[k + 1]));
       mx += values[j];
       my += values[j + 1];
     }
@@ -88,7 +90,11 @@ export class Colony {
       t,
       ids,
       origin,
+      span: Math.max(Math.min(0.155 + t * 0.038, 2.34), extent * 2.09 + 0.06),
       values,
+      pulse,
+      extent,
+      transmit: !!p.communicating(),
       births,
       deaths,
       removed,
@@ -129,15 +135,25 @@ export class Colony {
     return true;
   }
   excise(t, indices) {
+    return this.edit(t, indices, "cut");
+  }
+  edit(t, indices, kind, transmit = true) {
     const frame = this.frames[t],
       api = this.api;
-    const keep = frame.ids.filter((_, i) => !indices.has(i));
-    if (!keep.length || keep.length === frame.n) return false;
+    const removing = kind === "cut";
+    const action = ["cut", "bleach", "exchange"].indexOf(kind);
+    if (action < 0 || (kind !== "exchange" && !indices.size)) return false;
+    for (const i of indices)
+      if (!Number.isInteger(i) || i < 0 || i >= frame.n) return false;
+    const keep = removing
+      ? frame.ids.filter((_, i) => !indices.has(i))
+      : frame.ids;
+    if (!keep.length) return false;
     const flags = new Uint8Array(api.memory.buffer, api.selection(), frame.n);
     flags.fill(0);
     for (const i of indices) flags[i] = 1;
-    if (api.excise(t) !== keep.length)
-      throw Error("Excision could not be replayed");
+    if (api.edit(t, action, +transmit) !== keep.length)
+      throw Error("Edit could not be replayed");
     this.frames.length = t + 1;
     this.nodes.length = frame.total + 1;
     for (let i = 1; i <= frame.total; i++) {
@@ -149,23 +165,24 @@ export class Colony {
       }
     }
     this.injuries = this.injuries.filter((e) => e.t <= t);
-    const cut = Array.from(indices, (i) => frame.ids[i]);
+    const cut = removing ? Array.from(indices, (i) => frame.ids[i]) : [];
     for (const id of cut) this.retire(id, t, "cut");
-    this.injuries.push({
-      t,
-      cut,
-      positions: Array.from(indices, (i) => [
-        frame.values[i * 6],
-        frame.values[i * 6 + 1],
-      ]),
-    });
+    if (removing)
+      this.injuries.push({
+        t,
+        cut,
+        positions: Array.from(indices, (i) => [
+          frame.values[i * 6],
+          frame.values[i * 6 + 1],
+        ]),
+      });
     this.remember(
       t,
       keep,
       frame.births,
       frame.deaths,
       frame.removed + cut.length,
-      frame.origin.filter((_, i) => !indices.has(i)),
+      removing ? frame.origin.filter((_, i) => !indices.has(i)) : frame.origin,
     );
     // A cut can remove a daughter at the very step it was born. Keep the
     // original pair for replay, including when several cuts share one step.

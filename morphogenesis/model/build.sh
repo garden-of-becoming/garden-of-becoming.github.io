@@ -8,7 +8,7 @@ case "${1:-wasm}" in
       -target wasm32-wasi -std=c++17 -O3 -ffp-contract=off -fno-exceptions \
       -mexec-model=reactor -Wl,--export=coefficients -Wl,--export=population \
       -Wl,--export=particles -Wl,--export=parents -Wl,--export=selection \
-      -Wl,--export=start -Wl,--export=advance -Wl,--export=excise -Wl,--strip-all \
+      -Wl,--export=start -Wl,--export=advance -Wl,--export=edit -Wl,--export=communicating -Wl,--strip-all \
       pages/runtime.cpp -o tissue.wasm
     ;;
   *) echo 'Use sh build.sh wasm or sh build.sh native' >&2; exit 2 ;;

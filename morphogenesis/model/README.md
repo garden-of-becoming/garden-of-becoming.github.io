@@ -1,43 +1,49 @@
-# Programmatic Morphogenesis
+# Programmatic Morphogenesis · V5
 
-This is the source of the [interactive particle study](https://garden-of-becoming.github.io/morphogenesis/). The model uses the same local rule before and after injuries. The application records ancestry and colors separately. The downloaded archive includes a headless example, all 62 response tables, and the compiled WebAssembly module. The browser UI lives in the [website repository](https://github.com/garden-of-becoming/garden-of-becoming.github.io/tree/main/morphogenesis).
+[Run the study](https://garden-of-becoming.github.io/morphogenesis/) · [Download the model](https://garden-of-becoming.github.io/morphogenesis/model.zip)
 
-## Run an example
+The archive includes the particle simulator, all 62 fitted rules, the browser adapter, the lineage recorder, a Python fitter and two experiment tables. The [viewer](https://github.com/garden-of-becoming/garden-of-becoming.github.io/tree/main/morphogenesis) uses those same files. The lizard, butterfly and tropical fish are the three benchmark specimens. The remaining 59 are exploratory fits.
 
-From the model directory of the unpacked archive, use Node.js 20 or newer.
+## Run from the archive
+
+In the extracted morphogenesis/model directory, use Node.js 20 or later.
 
 ```sh
-node run.mjs lizard 160 > lineage.csv
-node run.mjs butterfly 160 > butterfly.csv
+node run.mjs lizard 240 > lizard.csv
+node run.mjs butterfly 240 > butterfly.csv
 ```
 
-The default seed is 11000. The shipped module produces 1,901 living lizard cells at step 160. The CSV includes the founder, divisions and natural deaths. Use the IDs listed in ../data/specimens.json. Cells live on the half-open interval from birth to end. When two outputs share one parent slot, the parent node ends and two nodes start.
+The shipped module uses seed 14000. The lizard has 1,107 living cells at step 48 and 1,949 at step 240. The CSV includes parents that have divided and cells that have died. Each division ends one identity and starts two others. See ../data/specimens.json for specimen IDs.
 
-## Build the simulation
+## What runs
 
-Run `sh build.sh wasm` with uv installed. This uses Zig 0.14.1 to compile pages/runtime.cpp, which includes live.cpp. The runner prefers the local build if present. The copy in ../data is the deployed build.
+- [transport.cpp](transport.cpp) contains the V5 response, pigment, motion and division rules. Read Tissue::tick in order. The normal simulation uses no external quotas. The optional quota branch is for the matched-count diagnostic.
+- [live.cpp](live.cpp) provides particle state, neighbor search, short-range forces and directional signal exchange. V5 reuses Model::observe and Model::react in mode 3. The other update paths in that file are legacy controls. The V5 browser never calls Model::step.
+- [pages/runtime.cpp](pages/runtime.cpp) runs the selected intervention, records predecessor slots and saves checkpoints for rewinding. The simulator has no access to the lineage IDs. Colony in ../colony.js joins successive steps using the exact predecessor indices.
+- ../data/settings.bin holds 24 float32 values for contact physics and signaling followed by 26 for behavior. Each file in ../data/rules has 12 header values and 2,400 rows of 12 values. A row stores a signal-space center, two sets of three shape and transport coefficients, and three pigment coefficients. All values use little-endian float32.
+- Every successful division adds a short-lived pulse. Local exchange propagates the pulse and changes the speed of polarized migration. Movement changes which contacts can divide. The fitted rule sends color signals to neighbors. Daughters inherit pigment, polarity, pulse and internal signals. Display colors come from the three pigment concentrations.
 
-- **live.cpp** contains the continuous-space model. Read Model::step for the update order, observe for pairwise interactions, react for signal exchange, and response for the fitted score. The demo uses mode 3, mask 0, and a negative term count of −384. Other paths allow experimental controls. The separate trial function at the end is a native experiment driver.
-- **pages/runtime.cpp** keeps checkpoints and records the actual origin slots. It replays from a checkpoint for a cut. Step indices and lineage IDs stay outside the cell rule.
-- **../data/response.bin** contains little-endian float32 values. First come 15 settings in Settings order and a 3 × 3 contact matrix. Then come 384 sets of three center coordinates and an inverse squared width, followed by 384 coefficients per specimen. The bias is zero. See ../colony.js for unpacking.
+## Rebuild
 
-## Fit a silhouette
+With uv installed, run `sh build.sh wasm`. Zig 0.14.1 builds tissue.wasm in this directory. The Node runner uses this local build when present. Remove that generated file or run from a fresh copy to use the packaged module.
 
-The optional native fitter uses Python 3.11+, NumPy, SciPy, Pillow and a C++17 compiler. Run these commands in this directory on macOS or Linux. Provide a transparent PNG with a connected foreground near its center. The example uses the [lizard target from the NPA demonstration](https://github.com/SelfOrg-NPA/SelfOrg-NPA.github.io/tree/79a8113e0f2d8df84ec57063ce9c0cf3b7791c99/growing_demo/target_images).
+The optional fitter uses Python 3.11+, NumPy, SciPy, Pillow and a C++17 compiler on macOS or Linux. Provide a transparent PNG with appreciable foreground near its center. The benchmark inputs are from the [NPA target collection](https://github.com/SelfOrg-NPA/SelfOrg-NPA.github.io/tree/79a8113e0f2d8df84ec57063ce9c0cf3b7791c99/growing_demo/target_images).
 
 ```sh
 sh build.sh native
 python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install numpy scipy pillow
-python fit.py lizard.png fitted.f32
-node run.mjs lizard 160 fitted.f32 > fitted.csv
+python fit.py --output fitted lizard.png
+node run.mjs lizard 240 fitted/lizard.bin > fitted.csv
 ```
 
-The optional third argument replaces that specimen’s response for one run. The fitter samples the alpha mask, runs three neutral colonies, selects 384 centers in signal space, and solves a regularized linear system. It uses the shared signal law. No color information enters the fit. Some shapes go extinct or exceed the population limit. The browser gallery uses a shifted fitting origin for bug and cherries, which the single-image example leaves centered. Compiler, math library and floating-point differences may change trajectories.
+The fitter samples six neutral colonies at step 104. At two spatial scales, it fits local signal responses to the foreground mass and its spatial derivatives. It fits the pigment emission coefficients through a neighborhood averaging operator. Training uses position and color supervision. During growth, cells receive neither an image nor absolute coordinates. The fitter holds the shared behavioral coefficients fixed. For a mask with an empty center, try the optional --rooted flag. Outcomes vary by target. Some fits stagnate, fragment or exceed the population limit.
 
-## Model selection
+## Reading the results
 
-selection.csv holds the 24 lizard validation results. Candidate numbers are the indices in fit.py’s setup function. Each setting uses three fitting seeds (100–102), two validation seeds (202–203) and one of three division thresholds. The lower threshold is 0.24 below the division threshold. We ranked by mean silhouette IoU across steps 180 and 240. Candidate 1 with threshold 0.61 won. The study’s lizard results use 20 other seeds (11000–11019).
+The images use one browser simulation. The values in ../data/results.csv come from separate native trials using seeds 13010–13019 for lizard and 13010–13014 for butterfly and tropical fish. Shape IoU compares centered silhouettes. The columns iou240, freeze_240 and halt_240 correspond to full growth, no active motion after step 48, and no division after step 48. The passive control disables active motion from the start. Short-range forces persist. Wound IoU compares the cut region at step 512 to the same region in an intact run, in a frame fixed at the step-320 injury.
 
-The design process builds on [Jiayi Weng, *Beating Neural Nets with Code*](https://trinkle23897.github.io/beating-neural-nets/). Here, experiments guide edits to the rule, and regression fits the target-specific coefficients.
+The separate ../data/matched.csv experiment reassigns births and deaths under externally fixed counts. It uses the no-motion run as the budget. One lizard trial could not fit all births. It is excluded from paired means. These diagnostics do not influence the live growth rule. Floating point differences can change trajectories across builds.
+
+Program search was inspired by [Jiayi Weng’s Beating Neural Nets with Code](https://trinkle23897.github.io/beating-neural-nets/). We chose candidate structures, evaluated shape, movement, color, cell production and repair, then revised the candidates. This release covers simulation and fitting with the selected parameters.

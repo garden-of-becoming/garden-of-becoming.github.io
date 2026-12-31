@@ -2,9 +2,15 @@ import { size, point, bindDrag, lineageTint } from "./tree.js";
 const tau = 2 * Math.PI;
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const sprites = new Map();
-function color(a, i, mode, clone, palette) {
-  if (mode === "motion") return "#77acd0";
-  if (mode === "emoji") return palette.shade(a, i);
+function color(a, i, mode, clone, pulse) {
+  if (mode === "pulse") {
+    const u = Math.round((50 * pulse[i]) / (0.22 + pulse[i])) / 50;
+    return (
+      "rgb(" +
+      [36 + 218 * u, 83 + 119 * u, 124 - 16 * u].map(Math.round).join(",") +
+      ")"
+    );
+  }
   if (mode === "family") return lineageTint(clone);
   if (mode === "signals") {
     const mix = [0.4, 0.55, 0.32];
@@ -19,13 +25,10 @@ function color(a, i, mode, clone, palette) {
       ")"
     );
   }
-  const u = clamp((a[i * 6 + 5] - 0.06) / 0.635);
-  const q = Math.round(42 * u * u * (3 - 2 * u)) / 42;
-  return (
-    "rgb(" +
-    [47 + 208 * q, 220 + 5 * q, 161 - 91 * q].map(Math.round).join(",") +
-    ")"
-  );
+  // A 12-bit sprite cache, with a finer readout in the cell inspector.
+  const rgb = a[i * 6 + 5];
+  const key = ((rgb >> 12) & 3840) | ((rgb >> 8) & 240) | ((rgb >> 4) & 15);
+  return "#" + key.toString(16).padStart(3, "0");
 }
 function cell(hue) {
   if (sprites.has(hue)) return sprites.get(hue);
@@ -49,7 +52,7 @@ function cell(hue) {
   c.arc(24, 25, 7, 0, tau);
   c.fillStyle = "#04172d33";
   c.fill();
-  if (sprites.size > 1400) sprites.clear();
+  if (sprites.size > 4400) sprites.clear();
   sprites.set(hue, img);
   return img;
 }
@@ -247,9 +250,8 @@ export class TissueView {
     mode,
     id,
     census,
-    offset,
     previous,
-    palette,
+    trailsOn,
     progress = 1,
     running = false,
   ) {
@@ -259,9 +261,8 @@ export class TissueView {
       mode,
       id,
       census,
-      offset,
       previous,
-      palette,
+      trailsOn,
       running,
     });
     this.interpolate(progress);
@@ -273,36 +274,42 @@ export class TissueView {
     this.render();
   }
   trails(c) {
-    // Follow exactly one continuous ID through time. Magnify displacements
-    // about its current position. Never connect a parent with its offspring.
+    // Stay on the same ID. Stop at a division, with no spatial amplification.
     const { f, id } = this;
     c.save();
+    c.lineCap = "round";
     c.lineJoin = "round";
     for (let i = 0; i < f.n; i++) {
       const key = f.ids[i],
         focus = key === id;
       if (id !== 1 && !this.census.family[key]) continue;
-      if (!focus && f.n > 260 && key % Math.ceil(f.n / 260) !== 0) continue;
-      const birth = this.nodes[key].born;
-      const first = Math.max(birth, f.t - 24);
+      if (!focus && key % 20 !== 0) continue;
+      const first = Math.max(this.nodes[key].born, f.t - 24);
       if (first === f.t) continue;
       const [x, y] = this.pos(i);
-      const x0 = (x - this.cx) / this.sc,
-        y0 = (this.cy - y) / this.sc;
+      let j = i,
+        span = 0;
       c.beginPath();
       c.moveTo(x, y);
-      let j = i;
       for (let t = f.t; t > first; t--) {
         j = this.ui.frame(t).origin[j];
-        const a = this.ui.frame(t - 1).values;
-        c.lineTo(
-          x + 100 * this.sc * (a[6 * j] - x0),
-          y - 100 * this.sc * (a[6 * j + 1] - y0),
-        );
+        const v = this.ui.frame(t - 1).values;
+        const u = this.cx + this.sc * v[6 * j],
+          w = this.cy - this.sc * v[6 * j + 1];
+        span = Math.max(span, Math.abs(x - u), Math.abs(y - w));
+        c.lineTo(u, w);
       }
-      c.strokeStyle = focus ? "#ffcf8f" : "#90fce3ad";
-      c.lineWidth = focus ? 2.4 : 1.2;
+      if (span < 1.2 && !focus) continue;
+      c.strokeStyle = "#061125b5";
+      c.lineWidth = focus ? 4.5 : 2.8;
       c.stroke();
+      c.strokeStyle = focus ? "#ffcf8f" : "#bce8ff";
+      c.lineWidth = focus ? 2.4 : 1.25;
+      c.stroke();
+      c.fillStyle = "#edf8ff";
+      c.beginPath();
+      c.arc(x, y, focus ? 2.6 : 1.55, 0, tau);
+      c.fill();
     }
     c.restore();
   }
@@ -344,24 +351,21 @@ export class TissueView {
     if (!this.f) return;
     const { ctx: c, w, h } = size(this.c);
     const { f, nodes, id } = this;
-    const sc = (this.sc =
-      (this.zoom * Math.min(w, h)) /
-      (0.148 +
-        Math.min(
-          (f.t - (f.t ? 1 - this.amount : 0)) * 0.022,
-          this.offset[2] - 0.148,
-        )));
+    const span = this.previous
+      ? this.previous.span * (1 - this.amount) + f.span * this.amount
+      : f.span;
+    const sc = (this.sc = (this.zoom * Math.min(w, h)) / span);
     this.w = w;
     this.h = h;
-    const cx = (this.cx = w / 2 + this.pan[0] - sc * this.offset[0]),
-      cy = (this.cy = h / 2 + this.pan[1] + sc * this.offset[1]);
+    const cx = (this.cx = w / 2 + this.pan[0]),
+      cy = (this.cy = h / 2 + this.pan[1]);
     const data = f.values;
     this.c.style.touchAction =
       this.ui.cutting() || this.zoom > 1 ? "none" : "pan-y";
     this.ui.magnification(this.zoom);
     c.clearRect(0, 0, w, h);
     let selected = null;
-    const R = Math.max(1.7, (this.mode === "emoji" ? 0.0136 : 0.0116) * sc);
+    const R = Math.max(1.7, (this.mode === "pigment" ? 0.0136 : 0.0116) * sc);
     const showFamily = id !== 1 && !this.ui.cutting();
     const shade = showFamily && this.census.live[id] > 0;
     for (let i = 0; i < f.n; i++) {
@@ -374,17 +378,16 @@ export class TissueView {
       c.globalAlpha =
         shade && !highlight
           ? 0.28
-          : this.mode === "motion" &&
-              !marked &&
-              !showFamily &&
-              !this.ui.cutting()
-            ? 0.5
+          : this.trailsOn && !marked && !showFamily && !this.ui.cutting()
+            ? 0.96
             : 1;
       const hue = marked
-        ? "#ff836e"
+        ? this.bleach
+          ? "#e9ebff"
+          : "#ff836e"
         : shade && highlight
           ? "#ffda92"
-          : color(data, i, this.mode, nodes[key].clone, this.palette);
+          : color(data, i, this.mode, nodes[key].clone, f.pulse);
       const born = nodes[key].born === f.t && f.t > 0;
       const r = born ? R * (1 - 0.21 * Math.sin(Math.PI * this.amount)) : R;
       if (born && this.amount < 1 && f.origin[i - 1] === f.origin[i])
@@ -392,7 +395,7 @@ export class TissueView {
       c.drawImage(cell(hue), x - r, y - r, 2 * r, 2 * r);
     }
     c.globalAlpha = 1;
-    if (this.mode === "motion" && !this.ui.cutting()) this.trails(c);
+    if (this.trailsOn && !this.ui.cutting()) this.trails(c);
     this.divisions(c, R);
     if (selected) {
       c.strokeStyle = "#ffe3ad";
@@ -551,7 +554,7 @@ export function localDiagram(canvas, f, id, lesson) {
 
 // Replay one recorded transition. Both panels share the same physical scale
 // and orientation. Only the right-hand view interpolates between steps.
-export function drawDivision(canvas, record, mode, palette, nodes, phase) {
+export function drawDivision(canvas, record, mode, nodes, phase) {
   const { ctx: c, w, h } = size(canvas);
   if (!w || !h) return;
   const { previous, frame, mother, first } = record;
@@ -579,7 +582,7 @@ export function drawDivision(canvas, record, mode, palette, nodes, phase) {
   const one = map(mix(old, a)),
     two = map(mix(old, b));
   const sprite = (f, i) =>
-    cell(color(f.values, i, mode, nodes[f.ids[i]].clone, palette));
+    cell(color(f.values, i, mode, nodes[f.ids[i]].clone, f.pulse));
   const circle = (img, p, radius) =>
     c.drawImage(img, p[0] - radius, p[1] - radius, radius * 2, radius * 2);
   c.clearRect(0, 0, w, h);

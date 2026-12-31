@@ -16,7 +16,7 @@
     />
     <meta
       property="og:image"
-      content="https://garden-of-becoming.github.io/morphogenesis/cover.jpg"
+      content="https://garden-of-becoming.github.io/morphogenesis/cover.jpg?v=5"
     />
     <meta
       property="og:url"
@@ -28,25 +28,17 @@
       href="https://garden-of-becoming.github.io/morphogenesis/"
     />
     <link rel="icon" href="../assets/mark.png" />
-    <link rel="stylesheet" href="../site.css" />
-    <link rel="stylesheet" href="study.css?v=2" />
+    <link rel="stylesheet" href="../site.css?v=5" />
+    <link rel="stylesheet" href="study.css?v=5" />
     <link
       rel="preload"
-      href="../assets/fonts/CormorantGaramond.woff2"
+      href="../assets/fonts/Manrope.woff2"
       as="font"
       type="font/woff2"
       crossorigin
     />
-    <link
-      rel="preload"
-      href="../assets/fonts/CormorantGaramond-Italic.woff2"
-      as="font"
-      type="font/woff2"
-      crossorigin
-    />
-    <script type="module" src="study.js?v=3"></script>
-    <script type="module" src="findings.js"></script>
-    <script type="module" src="methods.js"></script>
+    <script type="module" src="study.js?v=5"></script>
+    <script type="module" src="methods.js?v=5"></script>
   </head>
   <body>
     <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
@@ -92,6 +84,18 @@
           d="M12 0C11 10 10 11 0 12c10 1 11 2 12 12 1-10 2-11 12-12C14 11 13 10 12 0Z"
         />
       </symbol>
+      <symbol id="drop" viewBox="0 0 24 24">
+        <path
+          d="M12 3C9 8 5 11 5 15a7 7 0 0 0 14 0c0-4-4-7-7-12zM8.5 15c0 2 1 3 3 3"
+        />
+      </symbol>
+      <symbol id="trace" viewBox="0 0 24 24">
+        <path d="M2 19C11 18 6 3 16 6M5 22c7-1 8-8 10-10" />
+        <circle cx="19" cy="7" r="3" />
+      </symbol>
+      <symbol id="grid" viewBox="0 0 24 24">
+        <path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z" />
+      </symbol>
     </svg>
     <a class="skip" href="#experiment">Skip to experiment</a>
     <header class="measure" id="top">
@@ -100,18 +104,33 @@
         Becoming</a
       >
       <nav aria-label="Study">
-        <a href="#experiment">Experiment</a><a href="#model">How it works</a
-        ><a href="#learning">Learning</a><a href="#findings">Findings</a
-        ><a href="#code">Code</a>
+        <a href="#experiment">Experiment</a>
+        <a href="#findings">Results</a>
+        <a href="#model">Model</a>
+        <a href="#code">Code</a>
       </nav>
     </header>
     <main>
       <section class="head measure">
-        <h1>Programmatic <em>Morphogenesis</em></h1>
-        <p>
-          Grow a body from one cell. Remove part of it, then trace the cells
-          that rebuild it.
-        </p>
+        <h1>Programmatic Morphogenesis <span>V5</span></h1>
+        <div class="picker" aria-label="Specimens">
+          <div id="favorites"></div>
+          <button
+            id="choose"
+            aria-haspopup="dialog"
+            title="Browse 62 specimens"
+          >
+            <svg class="icon"><use href="#grid" /></svg>
+            <canvas
+              width="72"
+              height="72"
+              id="tiny"
+              hidden
+              aria-hidden="true"
+            ></canvas>
+            <span id="name">All 62</span>
+          </button>
+        </div>
       </section>
       <section
         id="experiment"
@@ -121,20 +140,12 @@
         <div class="workspace" id="workspace">
           <div class="tissue">
             <div class="bar">
-              <button
-                id="choose"
-                aria-haspopup="dialog"
-                title="Browse 62 specimens"
-              >
-                <canvas
-                  width="72"
-                  height="72"
-                  id="tiny"
-                  aria-hidden="true"
-                ></canvas
-                ><span id="name">Lizard</span><span id="gallerySize">· 62</span
-                ><svg class="icon"><use href="#down" /></svg>
-              </button>
+              <select id="scenario" aria-label="Experiment">
+                <option value="0">Full growth</option>
+                <option value="1">Stop motion at 48</option>
+                <option value="2">Stop division at 48</option>
+                <option value="3">No active motion</option>
+              </select>
               <div class="switch" aria-label="Interaction">
                 <button id="inspectMode" aria-pressed="true">
                   <svg class="icon"><use href="#inspect" /></svg>Inspect
@@ -142,13 +153,15 @@
                 <button id="cutMode" aria-pressed="false">
                   <svg class="icon"><use href="#scissors" /></svg>Cut
                 </button>
+                <button id="bleachMode" aria-pressed="false">
+                  <svg class="icon"><use href="#drop" /></svg>Bleach
+                </button>
               </div>
               <select id="view" aria-label="Color cells by">
-                <option value="emoji" selected>Emoji</option>
-                <option value="pigment">Pigment</option>
+                <option value="pigment" selected>Pigment</option>
+                <option value="pulse">Pulse</option>
                 <option value="signals">Signals</option>
                 <option value="family">Families</option>
-                <option value="motion">Motion</option>
               </select>
             </div>
             <div id="stage">
@@ -159,7 +172,14 @@
               <span id="live"
                 ><i></i><span id="population">Growing…</span></span
               >
-              <span id="viewSource"></span>
+              <button
+                id="trails"
+                class="small"
+                aria-pressed="true"
+                title="Follow cells for up to 24 steps"
+              >
+                <svg class="icon"><use href="#trace" /></svg>Trails
+              </button>
               <button
                 id="watchDivision"
                 class="small"
@@ -185,7 +205,7 @@
               <div id="loading" role="status">Growing the first cells…</div>
             </div>
             <div id="hint" role="status">
-              Select a cell to replay its birth, or switch to Cut.
+              Select a cell to replay its birth.
             </div>
           </div>
           <aside id="side">
@@ -223,15 +243,17 @@
             </div>
             <div id="edit" hidden>
               <div class="sidehead">
-                <h2>Excision</h2>
+                <h2 id="editTitle">Cut tissue</h2>
                 <button id="cancelCut" aria-label="Cancel cut">
                   <svg class="icon"><use href="#cross" /></svg>
                 </button>
               </div>
-              <p>
-                Mark the tissue to remove. The surviving cells will keep
-                following the same local rules.
-              </p>
+              <div id="bleachTools" hidden>
+                <button class="small" id="exchange" aria-pressed="true">
+                  Pigment exchange on
+                </button>
+                <button class="small" id="bleachAll">Bleach all</button>
+              </div>
               <div class="switch">
                 <button id="pen" aria-pressed="true">Brush</button
                 ><button id="loop" aria-pressed="false">Lasso</button>
@@ -241,7 +263,7 @@
                 ><input type="range" min="3" max="34" value="13" id="radius"
               /></label>
               <div class="preset">
-                <span>Preset cuts</span>
+                <span>Presets</span>
                 <div class="row">
                   <button data-cut="center">Center</button
                   ><button data-cut="right">Right</button
@@ -254,7 +276,8 @@
                 ><button class="quiet" id="clear">Clear</button>
               </div>
               <button id="apply" class="primary" disabled>
-                Cut &amp; regrow <svg class="icon"><use href="#forward" /></svg>
+                <span id="applyName">Cut &amp; regrow</span>
+                <svg class="icon"><use href="#forward" /></svg>
               </button>
             </div>
           </aside>
@@ -301,435 +324,192 @@
         <noscript>Turn on JavaScript to grow and inspect the tissue.</noscript>
       </section>
 
+      <section id="findings" class="chapter">
+        <div class="prose">
+          <div class="chapterHead">
+            <div>
+              <h2>One colony, three paths</h2>
+              <p>Same start. Two interventions after step 48.</p>
+            </div>
+            <select id="comparisonName" aria-label="Compare a specimen">
+              <option value="0">Lizard</option>
+              <option value="1">Butterfly</option>
+              <option value="2">Tropical fish</option>
+            </select>
+          </div>
+          <div id="comparison" aria-label="Growth outcomes at step 240"></div>
+          <div class="resultFoot">
+            <span id="cohort"></span
+            ><a href="data/results.csv" download>Data ↓</a>
+          </div>
+          <details class="more">
+            <summary>What changed?</summary>
+            <p>
+              Switch off active movement and cells can still push or pull each
+              other. Stop division and existing cells can still move and die.
+              Select a result to run that experiment above.
+            </p>
+            <p>
+              Each image shows one simulation at step 240. Bars show the mean
+              overlap between the centered tissue and the target silhouette
+              across separate runs. A score of 100% means the outlines match
+              exactly.
+            </p>
+            <p>
+              Stopping motion also changes how many cells can divide. In nine
+              matched lizard trials, active movement helped most early on. By
+              step 240, choosing division sites uniformly worked better than the
+              fitted preference under the same birth and death counts. One of
+              ten trials ran out of space.
+              <a href="data/matched.csv" download>Matched runs ↓</a>
+            </p>
+          </details>
+        </div>
+      </section>
       <section id="model" class="chapter">
         <div class="prose">
-          <div class="eyebrow">
-            <svg class="icon star"><use href="#spark" /></svg>Inside the model
+          <div class="chapterHead">
+            <div>
+              <h2>Inside one cell</h2>
+              <p>Pick a neighbor to inspect its signals.</p>
+            </div>
+            <button id="pickLocal" class="small">
+              Another cell <svg class="icon"><use href="#restart" /></svg>
+            </button>
           </div>
-          <h2>How does a cell <em>find its place?</em></h2>
-          <p class="standfirst">
-            How can one cell make a tail and another stop at its edge? Every
-            cell runs the same short program. Its neighbors change the signals
-            it carries. A rule fitted to the chosen silhouette turns those
-            signals into a growth score.
-          </p>
-          <ol class="stepFlow">
-            <li><b>01</b> Sense contacts</li>
-            <li><b>02</b> Update signals</li>
-            <li><b>03</b> Score growth</li>
-            <li><b>04</b> Cell fate</li>
-          </ol>
-          <p class="modelIntro">
-            The founder starts alone with three signals set to zero. Its score
-            permits division. The first successful split gives the two daughters
-            a shared history but different neighbors. They sense one another
-            from opposite directions. On the next step their signals begin to
-            diverge.
-          </p>
           <div class="lesson">
             <div class="scope">
               <canvas
                 id="neighbors"
-                aria-label="Interactive neighborhood around the selected cell"
+                aria-label="Six sectors around a live cell. Select a neighbor to inspect it."
               ></canvas>
               <div class="scope-readout">
                 <span id="neighborsInfo"></span
-                ><button id="pickLocal" class="quiet">Another cell ↻</button>
+                ><button class="quiet" id="scopeReplay">Replay birth ↗</button>
               </div>
-              <div class="chemical">
-                <span>Signal 1<b id="ch0"></b></span
-                ><span>Signal 2<b id="ch1"></b></span
-                ><span>Signal 3<b id="ch2"></b></span
-                ><span>Response<b id="propensity"></b></span>
-              </div>
-
-              <div class="scoreTrack" aria-hidden="true">
-                <i id="scoreCursor"></i>
-              </div>
-              <div class="scoreKey">
-                <span>Loss &lt; 0.37</span><span>Stay</span
-                ><span>Split &gt; 0.61</span>
-              </div>
-              <p id="decision"></p>
-              <button id="scopeReplay" class="quiet">
-                Replay this cell’s birth ↗
-              </button>
             </div>
-            <div class="chapters">
-              <details open>
-                <summary>01　Which neighbors count?</summary>
-                <p>
-                  Pick a dot to center the microscope on it. The six sectors
-                  share one orientation across the tissue. A neighbor at
-                  distance <i>d</i> inside the circle contributes a contact of
-                  weight <b>(1 − (d / 0.105)²)²</b>. Halfway to the rim its
-                  weight is 0.5625. At the rim it vanishes.
-                </p>
-                <p>
-                  Each pair divides that weight by the larger of one and the two
-                  cells’ total contact weights. Stronger lines show more local
-                  contact before this normalization.
-                </p>
-              </details>
-              <details>
-                <summary>02　How does position emerge?</summary>
-                <p>
-                  A neighbor on the right adds a three-number stimulus. A
-                  neighbor on the left contributes its opposite. There are three
-                  such pairs of directions. Contacts tend to cancel in the
-                  interior. They rarely balance at an edge.
-                </p>
-                <p>
-                  Four times per step, cells exchange a fraction of their signal
-                  differences along these contacts. Each update keeps some of
-                  the previous change, adds the directional stimulus and lets
-                  the signals decay slightly. Repeated exchanges carry the
-                  effect of a distant boundary into the interior. The three
-                  channels are shown here as red, green and blue.
-                </p>
-              </details>
-              <details>
-                <summary>03　Where is the shape stored?</summary>
-                <p>
-                  Compare the cell’s signal triple <i>h</i> to 384 reference
-                  triples <i>c</i>. A close match contributes more. Add those
-                  contributions with weights fitted independently for each
-                  silhouette. The result is a score, which can exceed one.
-                </p>
-                <p class="formula">
-                  F(h) = Σ<sub>k</sub> w<sub>k</sub> / (1 + β<sub>k</sub> ‖h −
-                  c<sub>k</sub>‖²)²
-                </p>
-                <p>
-                  The centers and widths are shared. Switching from lizard to
-                  fish changes the 384 weights. This is how the same kind of
-                  contact signal can support a tail in one specimen and a fin in
-                  another.
-                </p>
-              </details>
-              <details>
-                <summary>04　What makes a cell split?</summary>
-                <p>
-                  Close cells repel one another. Slightly more distant ones
-                  attract weakly. Each particle moves freely. A separate
-                  crowding measure sums 1 − (d / 0.046)² over neighbors closer
-                  than 0.046, using the contacts at the start of the step.
-                </p>
-                <p>
-                  Each cell has a 12% chance of a death check. A checked cell
-                  dies if its score is below 0.37 and crowding is positive. With
-                  score above 0.61 and crowding below 5, it has a 42% chance to
-                  try dividing. It tries up to four random directions. If there
-                  is space, two daughters inherit its updated state. One moves
-                  out and the other shifts back by 12% of that displacement.
-                </p>
-                <p>
-                  All other cells survive without splitting. Their new positions
-                  determine the next set of contacts.
-                </p>
-              </details>
+            <div class="readings">
+              <div class="readHead">
+                <span id="localName"></span><span id="localStep"></span>
+              </div>
+              <div class="bars">
+                <span>Shape signals</span>
+                <div id="channels"></div>
+              </div>
+              <div class="meterRow">
+                <span>Division pulse</span
+                ><meter id="pulseMeter" min="0" max="1"></meter
+                ><output id="pulseValue"></output>
+              </div>
+              <div class="meterRow">
+                <span>Movement</span
+                ><canvas id="microPath" width="330" height="104"></canvas
+                ><output id="pathValue"></output>
+              </div>
+              <div class="meterRow">
+                <span>Pigment</span>
+                <div id="pigments"></div>
+                <span id="swatch"></span>
+              </div>
             </div>
           </div>
-          <p class="note">
-            A snapshot of the tissue above. The marker shows the current score,
-            clipped to the 0–1 scale. The next step updates the signals before
-            testing the score. Open a birth replay to see the actual score at
-            division.
-          </p>
-          <div class="context">
-            <h3>Why does a cut grow back?</h3>
+          <details class="more">
+            <summary>How cells move, divide and change color</summary>
             <p>
-              Remove a patch and the surviving cells lose contacts. Some now
-              have enough room to split. Their signals retain information about
-              the tissue around the wound. Where the score stays high, new
-              daughters can occupy the gap and create contacts of their own. A
-              large cut can destroy enough of this information to prevent
+              Nearby contacts alter three signals. The cell uses these signals,
+              crowding and pigment to weigh division, survival and death.
+              Division requires space. Both daughters inherit the parent’s
+              state.
+            </p>
+            <p>
+              A successful division sends a short-lived pulse through the
+              neighborhood. This pulse changes migration speed. As cells move,
+              they change where the next split can happen. The movement trace
+              follows one cell for up to 24 steps in simulation units.
+            </p>
+            <p>
+              Cells make pigments in response to signals from their neighbors.
+              Try turning exchange off and bleaching the whole tissue. The shape
+              signals remain. Restore exchange to watch color return.
+            </p>
+            <p>
+              The same local rules run after a cut. Recovery varies by injury.
+              In ten lizard trials with a right cut, the wound overlapped an
+              uncut run by 73.1% at step 512.
+            </p>
+          </details>
+          <details id="learning" class="more">
+            <summary>Heuristic Learning</summary>
+            <div class="process">
+              <span>Fit local responses</span><b>→</b><span>Test growth</span
+              ><b>→</b><span>Revise the rule</span>
+            </div>
+            <p>
+              Inspired by Jiayi Weng’s
+              <a href="https://trinkle23897.github.io/beating-neural-nets/"
+                >Beating Neural Nets with Code</a
+              >, we used simulation results to revise the program. We chose the
+              neighborhood, physics and form of the pulse. We searched over the
+              coefficients, scoring shape, color, travel, cell production and
               recovery.
             </p>
             <p>
-              The earlier prototype used a maturity clock and temporary
-              permission to bud after a sudden drop in contact. Here the same
-              division and death tests run throughout. Each successful division
-              ends one parent in the tree and starts two daughters. The program
-              never reads their IDs, absolute position, age, step number or the
-              target image.
+              Each specimen has a separate fit to an
+              <a
+                href="https://github.com/SelfOrg-NPA/SelfOrg-NPA.github.io/tree/79a8113e0f2d8df84ec57063ce9c0cf3b7791c99/growing_demo/target_images"
+                >NPA target</a
+              >. The cells have a shared orientation and no access to the image,
+              clock, lineage or absolute coordinates during growth. The other 59
+              specimens are exploratory fits.
             </p>
             <p>
-              <button id="lessonCut" class="text-link">
-                Try a cut on this specimen
-                <svg class="icon"><use href="#forward" /></svg>
-              </button>
-            </p>
-          </div>
-          <div class="context">
-            <h3 id="motion">Do the cells move?</h3>
-            <p>
-              Watch a cell between divisions. It responds to compression and
-              weak attraction, so its motion can be much smaller than the gap
-              between two newborn daughters. Most of the shape change here comes
-              from adding or losing cells.
-            </p>
-            <p>
-              Choose <strong>Motion</strong> to see paths ending at the current
-              cells. The trails magnify displacement 100 times over at most 24
-              steps. Each track stops at birth. A jump from a parent to a
-              daughter never counts as migration. Dense colonies show a sample
-              of tracks. Select one cell to isolate its own path.
-            </p>
-            <p>
-              In five uncut lizard runs (seeds 3100–3104), a surviving cell
-              moved an average of 0.0000417 simulation units per step. The
-              earlier model with a fitted motion rule averaged 0.00160. We
-              matched IDs across adjacent steps through step 240 and averaged
-              the five run means. The two programs also differ in density and
-              timing, so the roughly 38-fold difference describes these runs
-              only. <a href="data/motion.csv" download>Movement data ↓</a>
-            </p>
-          </div>
-          <div class="context">
-            <h3>Which colors emerge?</h3>
-            <p>
-              <strong>Emoji</strong> uses those three signals to estimate where
-              each cell lies in the reference pattern and look up a color. This
-              is a display layer. The growth rule never receives the colors.
-              Switch to <strong>Pigment</strong> to see the spots produced by
-              the cells’ own activator and inhibitor. A cell’s activator
-              reinforces local pigment production while a faster-spreading
-              inhibitor suppresses it nearby. The green and yellow hues are
-              fixed. The location of each spot develops during the run.
-            </p>
-          </div>
-        </div>
-      </section>
-      <section id="learning" class="chapter">
-        <div class="prose">
-          <div class="eyebrow">
-            <svg class="icon star"><use href="#spark" /></svg>Heuristic Learning
-          </div>
-          <h2>How we <em>found the rule.</em></h2>
-          <p class="standfirst">
-            In
-            <a href="https://trinkle23897.github.io/beating-neural-nets/"
-              >Beating Neural Nets with Code</a
-            >, Jiayi Weng describes Heuristic Learning as a cycle of trying a
-            program, studying its behavior and changing the program itself. We
-            applied that idea to the rules a cell can run.
-          </p>
-          <div class="context">
-            <h3>Change the program</h3>
-            <p>
-              Our early particles first expanded into a compact mass. A maturity
-              signal then turned on a fitted motion response. Much of the
-              silhouette appeared late. When we cut the mature tissue, it needed
-              an extra budding rule to replace lost cells.
-            </p>
-            <p>
-              We changed what the fitted function controls. Now it governs
-              <em>where cells keep dividing or die</em>. Short-range forces move
-              them. We tried several contact laws and kept a shared sense of
-              direction. We wrote these assumptions into the program.
-            </p>
-          </div>
-          <div class="context">
-            <h3>Fit one silhouette</h3>
-            <p>
-              First grow three colonies with no shape preference. Record the
-              particles’ signals and positions. For the selected rule we take
-              these samples at step 107, using seeds 100–102. Choose 384 centers
-              spread across the observed signal triples.
-            </p>
-            <p>
-              Project the cells onto a 96 × 96 grid for fitting. Each pixel
-              averages the nearby cells’ responses. Solve regularized least
-              squares so that this field resembles the smoothed foreground of
-              the target. This is spatial supervision. Only the fitted weights
-              enter the growth rule for a new specimen.
-            </p>
-            <p>
-              The browser runs the explicit particle program without a neural
-              network. Regression fits its numerical coefficients. The cells
-              never optimize the rule as they grow.
-            </p>
-          </div>
-          <div class="context">
-            <h3>Test the alternatives</h3>
-            <p>
-              We tried eight combinations of contact mixing, interaction radius
-              and cell spacing, each at three division thresholds. Pick a result
-              below to inspect the measured trade-off. Each value averages the
-              lizard’s silhouette overlap at steps 180 and 240 on two validation
-              seeds, 202 and 203.
-            </p>
-          </div>
-          <figure class="trials">
-            <figcaption>
-              Validation overlap <span>24 settings · higher is better</span>
-            </figcaption>
-            <div
-              id="sweepGrid"
-              aria-label="Lizard validation results by threshold and candidate"
-            ></div>
-            <div class="trialReadout" aria-live="polite">
-              <h3 id="trialTitle">Candidate 1</h3>
-              <p id="trialParams"></p>
-              <div id="trialScore"></div>
-              <p>
-                IoU compares the overlap of two silhouettes with their combined
-                area.
-              </p>
-              <button class="quiet" id="winner">
-                Return to selected rule ↺
-              </button>
-            </div>
-            <div class="axis">
-              <span>Selected by mean overlap · 88.37%</span
-              ><a href="model/selection.csv" download>All trials ↓</a>
-            </div>
-          </figure>
-          <p class="note">
-            The chosen configuration uses division threshold 0.61 and death
-            threshold 0.37. We then evaluated it on 20 separate lizard runs. The
-            other emoji each have their own fitted weights.
-          </p>
-        </div>
-      </section>
-      <section id="findings" class="chapter">
-        <div class="prose">
-          <div class="eyebrow">
-            <svg class="icon star"><use href="#spark" /></svg>Findings
-          </div>
-          <h2>Position comes <em>early.</em></h2>
-          <p class="standfirst">
-            By step 16, the relative positions of the particles were already
-            easy to predict from their signals. The lizard’s outline took much
-            longer to form.
-          </p>
-          <figure>
-            <figcaption>One rule, two timescales</figcaption>
-            <div class="legend">
-              <span>Position R²</span><span>Shape IoU</span
-              ><span>Uniform growth IoU</span>
-            </div>
-            <div id="chart"></div>
-            <div class="axis">
-              <span id="hoverReadout"></span
-              ><a href="data/growth.csv" download>Mean data ↓</a>
-            </div>
-          </figure>
-          <div class="context">
-            <h3>What the curves measure</h3>
-            <p>
-              Each point averages 20 lizard runs. A linear readout fitted on
-              eight other runs estimates relative position from the three
-              signals. Its R² measures how well those estimates match the
-              centered particle positions. The readout never directs growth.
-            </p>
-            <p>
-              Shape IoU measures the overlap of the simulated and target
-              silhouettes after centering. At step 160 it averaged 88.34%,
-              compared with 51.87% for a uniform-growth control matched by
-              particle count.
-            </p>
-            <p>
-              At step 240 we removed tissue more than 0.2 units to the right of
-              the center. By step 512, the recovered region had 90.00% overlap
-              with the corresponding region of an uncut run in the same fixed
-              frame. When we also erased the signals at the cut, that overlap
-              fell to 21.10%.
-            </p>
-          </div>
-          <p class="note">
-            These measurements are specific to the lizard and the indicated
-            settings. The butterfly and tropical fish were also evaluated in
-            smaller trials. The other specimens are exploratory fits. Results
-            vary with the target, random seed, and size of the injury.
-          </p>
-          <div class="context">
-            <h3>Related work</h3>
-            <p>
-              Explore
-              <a href="https://distill.pub/2020/growing-ca/"
-                >Growing Neural Cellular Automata</a
-              >
-              for regeneration on a grid, and
+              Related work &nbsp;
               <a href="https://selforg-npa.github.io/"
                 >Neural Particle Automata</a
               >
-              for learned particle systems. We use the
-              <a
-                href="https://github.com/SelfOrg-NPA/SelfOrg-NPA.github.io/tree/79a8113e0f2d8df84ec57063ce9c0cf3b7791c99/growing_demo/target_images"
-                >NPA demo images</a
+              ·
+              <a href="https://distill.pub/2020/growing-ca/"
+                >Growing Neural Cellular Automata</a
               >
-              for silhouette fitting, evaluation, and reference colors. Our
-              simulation uses an explicit program for signaling and cell
-              turnover.
             </p>
-          </div>
+          </details>
         </div>
       </section>
       <section id="code" class="chapter">
         <div class="prose">
-          <div class="eyebrow">
-            <svg class="icon star"><use href="#spark" /></svg>Source code
-          </div>
-          <h2>Read the <em>program.</em></h2>
-          <p class="standfirst">
-            The experiment runs this C++ model compiled to WebAssembly. Follow
-            one update below, or download the source, the Python fitter and the
-            parameters for all 62 specimens.
-          </p>
-          <div class="codeLinks">
-            <a class="small" href="model.zip" download
-              ><svg class="icon"><use href="#download" /></svg>Download model</a
-            >
-            <a
-              href="https://github.com/garden-of-becoming/garden-of-becoming.github.io/tree/main/morphogenesis/model"
-              >Browse on GitHub ↗</a
-            >
-          </div>
-          <div class="sourceFrame">
-            <div id="sources" aria-label="Choose a source excerpt">
-              <button data-part="step" aria-pressed="true">One step</button>
-              <button data-part="observe">Contacts</button>
-              <button data-part="react">Signals</button>
-              <button data-part="response">Score</button>
-              <button data-part="fit">Fitting</button>
+          <div class="chapterHead">
+            <div>
+              <h2>Model code</h2>
+              <p>C++ · WebAssembly · Python fitter</p>
             </div>
-            <div class="sourceMeta">
-              <a id="fileLink" href="model/live.cpp">live.cpp</a
-              ><button class="quiet" id="copyCode">Copy excerpt</button>
-            </div>
-            <pre
-              tabindex="0"
-              aria-label="Model source"
-            ><code id="sourceText"></code></pre>
-          </div>
-          <div class="context">
-            <h3>Run it locally</h3>
-            <p>
-              Unpack the archive and open its <code>model</code> directory. With
-              Node.js 20 or later, run the command below. It uses the same
-              WebAssembly module and seed as the page. The lizard has 1,901
-              living cells at step 160.
-            </p>
-            <pre
-              class="command"
-            ><code>node run.mjs lizard 160 &gt; lineage.csv</code></pre>
-            <p>
-              The
+            <div class="codeLinks">
+              <a class="small" href="model.zip" download>Download V5 ↓</a>
               <a
-                href="https://github.com/garden-of-becoming/garden-of-becoming.github.io/blob/main/morphogenesis/model/README.md"
-                >build and fitting guide</a
+                href="https://github.com/garden-of-becoming/garden-of-becoming.github.io/tree/main/morphogenesis/model"
+                >GitHub ↗</a
               >
-              explains how to compile the simulation and fit a transparent PNG.
-              The archive covers the model used in this study. The interactive
-              viewer and reference palette are in the
-              <a
-                href="https://github.com/garden-of-becoming/garden-of-becoming.github.io/tree/main/morphogenesis"
-                >website repository</a
-              >.
-            </p>
+            </div>
           </div>
+          <details class="more" id="reader">
+            <summary>View source</summary>
+            <div class="sourceFrame">
+              <div id="sources" aria-label="Source excerpts">
+                <button data-part="motion" aria-pressed="true">Motion</button
+                ><button data-part="division">Division</button
+                ><button data-part="color">Pigment</button
+                ><button data-part="contact">Contacts</button
+                ><button data-part="fit">Fitting</button>
+              </div>
+              <div class="sourceMeta">
+                <a id="fileLink" href="model/transport.cpp">transport.cpp</a
+                ><button class="quiet" id="copyCode">Copy excerpt</button>
+              </div>
+              <pre
+                tabindex="0"
+                aria-label="V5 source code"
+              ><code id="sourceText"></code></pre>
+            </div>
+          </details>
         </div>
       </section>
     </main>
@@ -775,11 +555,7 @@
             aria-label="Scrub this division"
           />
         </div>
-        <p id="splitEvidence"></p>
-        <p id="splitNote">
-          The dashed ring marks the parent’s last position. Drag the slider to
-          move between two recorded steps.
-        </p>
+        <p id="splitNote">The dashed ring marks the parent’s last position.</p>
         <div class="splitButtons">
           <button class="small" id="showSplit">Show on tissue</button>
           <button class="small" id="splitBranch">Explore branch</button>
@@ -794,11 +570,7 @@
             <svg class="icon"><use href="#cross" /></svg>
           </button>
         </div>
-        <p>
-          62 targets, some with identical outlines. Previews show simulated
-          growth at step 160. Fine details, separate pieces, and similar
-          outlines can be hard to distinguish.
-        </p>
+        <p>62 simulations at step 240. Select one to grow it from a seed.</p>
         <input
           id="search"
           type="search"

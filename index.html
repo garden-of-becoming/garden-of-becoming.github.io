@@ -35,16 +35,16 @@
     />
     <link
       rel="preload"
-      href="assets/fonts/CormorantGaramond-Italic.woff2"
+      href="assets/fonts/Manrope.woff2"
       as="font"
       type="font/woff2"
       crossorigin
     />
-    <link rel="stylesheet" href="site.css" />
+    <link rel="stylesheet" href="site.css?v=5" />
     <script defer src="systems.js"></script>
     <script defer src="garden.js"></script>
   </head>
-  <body>
+  <body class="garden">
     <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
       <symbol id="arrow" viewBox="0 0 24 24">
         <path d="M3 12h17M13 5l7 7-7 7" />
@@ -204,42 +204,23 @@
           <div class="research-grid">
             <h2>How do complex worlds emerge from <em>simple rules?</em></h2>
             <div class="subjects">
-              <p>
-                A cell senses its neighbors. An animal turns to follow its
-                flock. A person adopts a convention. We study how interactions
-                at one scale give rise to patterns at another.
-              </p>
-              <details open>
+              <details>
                 <summary>Artificial life &amp; morphogenesis</summary>
                 <p>
-                  How can a growing body find its shape? We explore how
-                  simulated cells acquire a sense of position, divide, move, and
-                  repair damage using local signals.
+                  How do cells grow and repair a body using only local signals?
                 </p>
               </details>
               <details>
                 <summary>Self-organization</summary>
-                <p>
-                  A uniform field can break into spots, stripes, or waves. We
-                  study which patterns survive when a local rule changes or a
-                  disturbance erases part of the field.
-                </p>
+                <p>How do spots, stripes and waves arise in a uniform field?</p>
               </details>
               <details>
                 <summary>Collective intelligence</summary>
-                <p>
-                  How much does an individual need to know for a group to act
-                  together? We investigate how nearby encounters can carry
-                  information across a population.
-                </p>
+                <p>How does information travel through a group?</p>
               </details>
               <details>
                 <summary>Agent-based societies</summary>
-                <p>
-                  In simulated worlds, individual agents can remember, imitate,
-                  cooperate, and compete. We ask when their choices become
-                  shared conventions and how those conventions change.
-                </p>
+                <p>How do individual choices become shared conventions?</p>
               </details>
             </div>
           </div>
@@ -247,13 +228,10 @@
             <div>
               <div class="eyebrow">
                 <svg class="icon star"><use href="#spark" /></svg>Interactive
-                study
+                study · V5
               </div>
               <h3>Programmatic <em>Morphogenesis</em></h3>
-              <p>
-                Follow one cell into a living pattern. Cut away tissue, watch it
-                regrow, and trace the lineages of surviving cells.
-              </p>
+              <p>Grow a colony, cut it and follow the cells that repair it.</p>
               <span class="text-link"
                 >Open the experiment
                 <svg class="icon"><use href="#arrow" /></svg
@@ -261,7 +239,7 @@
             </div>
             <img
               loading="lazy"
-              src="morphogenesis/specimen.png"
+              src="morphogenesis/specimen.png?v=5"
               alt="A lizard made of individual simulated cells"
               width="720"
               height="720"
@@ -276,10 +254,7 @@
           </div>
           <div class="subhead">
             <h2>Living <em>systems</em></h2>
-            <p>
-              Three experiments run locally in your browser. Change one rule and
-              watch what follows.
-            </p>
+            <p>Change a rule and watch what follows.</p>
           </div>
           <div id="catalog">
             <button class="study" data-study="0">
@@ -325,12 +300,7 @@
               intelligence, and societies emerge from the interactions of simple
               computational entities.
             </p>
-            <p>
-              Our work spans artificial life, morphogenesis, self-organizing
-              systems, and agent-based worlds. We build simulations to observe
-              how local decisions accumulate into structures that persist,
-              adapt, and sometimes disappear.
-            </p>
+
             <a
               class="text-link"
               href="https://github.com/garden-of-becoming"
