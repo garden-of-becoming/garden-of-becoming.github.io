@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#070c1c" />
+    <title>Garden of Becoming</title>
+    <meta
+      name="description"
+      content="Where simple rules grow into complex worlds. An independent research initiative exploring artificial life, morphogenesis, collective intelligence, and simulated societies."
+    />
+    <link rel="canonical" href="https://garden-of-becoming.github.io/" />
+    <link rel="icon" href="assets/mark.png" />
+    <meta property="og:title" content="Garden of Becoming" />
+    <meta
+      property="og:description"
+      content="Where simple rules grow into complex worlds."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://garden-of-becoming.github.io/" />
+    <meta
+      property="og:image"
+      content="https://garden-of-becoming.github.io/assets/cover.jpg"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link
+      rel="preload"
+      href="assets/fonts/CormorantGaramond.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="assets/fonts/CormorantGaramond-Italic.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="site.css" />
+    <script defer src="systems.js"></script>
+    <script defer src="garden.js"></script>
+  </head>
+  <body>
+    <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+      <symbol id="arrow" viewBox="0 0 24 24">
+        <path d="M3 12h17M13 5l7 7-7 7" />
+      </symbol>
+      <symbol id="external" viewBox="0 0 24 24">
+        <path d="M5 19 19 5M6 5h13v13" />
+      </symbol>
+      <symbol id="left" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7" /></symbol>
+      <symbol id="right" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" /></symbol>
+      <symbol id="pause" viewBox="0 0 24 24">
+        <path stroke-width="2.6" d="M8 5v14m8-14v14" />
+      </symbol>
+      <symbol id="play" viewBox="0 0 24 24">
+        <path fill="currentColor" stroke="none" d="M7 4v16l13-8Z" />
+      </symbol>
+      <symbol id="cross" viewBox="0 0 24 24">
+        <path d="m5 5 14 14M19 5 5 19" />
+      </symbol>
+      <symbol id="restart" viewBox="0 0 24 24">
+        <path d="M3 10a9 9 0 1 1 2 8M3 4v6h6" />
+      </symbol>
+      <symbol id="spark" viewBox="0 0 24 24">
+        <path
+          fill="currentColor"
+          stroke="none"
+          d="M12 0C11 10 10 11 0 12c10 1 11 2 12 12 1-10 2-11 12-12C14 11 13 10 12 0Z"
+        />
+      </symbol>
+    </svg>
+    <a href="#research" class="skip">Skip to research</a>
+    <main>
+      <div class="hero" id="top">
+        <canvas id="sky" aria-hidden="true"></canvas>
+        <header class="wrap">
+          <a href="#top" aria-label="Garden of Becoming home" class="brand"
+            ><img src="assets/mark.png" alt="" width="66" height="66"
+          /></a>
+          <button
+            id="menu"
+            aria-label="Open navigation"
+            aria-controls="nav"
+            aria-expanded="false"
+          >
+            <span></span><span></span>
+          </button>
+          <nav id="nav" aria-label="Main">
+            <a href="#research">Research</a>
+            <a href="#observatory">Observatory</a>
+            <a href="#about">About</a>
+            <a
+              href="https://github.com/garden-of-becoming"
+              class="git"
+              target="_blank"
+              rel="noopener"
+              >GitHub <svg class="icon"><use href="#external" /></svg
+            ></a>
+          </nav>
+        </header>
+        <div class="wrap stage">
+          <div class="intro">
+            <p class="eyebrow">
+              <span class="rule"></span> Independent research initiative
+            </p>
+            <h1>Garden of<br /><em>Becoming</em></h1>
+            <p class="motto">Where simple rules grow into complex worlds.</p>
+            <a class="explore" href="#research"
+              >Explore research <svg class="icon"><use href="#arrow" /></svg
+            ></a>
+          </div>
+          <div class="instrument" id="instrument">
+            <svg
+              class="orbits"
+              viewBox="0 0 900 900"
+              fill="none"
+              aria-hidden="true"
+            >
+              <g stroke="currentColor" stroke-width=".75">
+                <circle
+                  cx="450"
+                  cy="450"
+                  r="391"
+                  stroke-dasharray="390 74 87 56 525 447 705 250"
+                  transform="rotate(-125 450 450)"
+                  opacity=".46"
+                />
+                <circle
+                  cx="450"
+                  cy="450"
+                  r="404"
+                  stroke-dasharray="1.1 8"
+                  opacity=".38"
+                />
+                <ellipse
+                  cx="450"
+                  cy="450"
+                  rx="463"
+                  ry="97"
+                  transform="rotate(-28 450 450)"
+                  opacity=".35"
+                />
+                <path
+                  d="M124 232h14m-7-7v14M801 622h16m-8-8v16M445 59h10m-5-5v10M174 723h12m-6-6v12"
+                  opacity=".87"
+                />
+              </g>
+              <g fill="currentColor">
+                <circle cx="599" cy="88.5" r="3.3" />
+                <circle cx="112" cy="646.5" r="2.9" />
+                <circle cx="838" cy="402" r="2" />
+              </g>
+            </svg>
+            <canvas
+              id="field"
+              aria-label="A live De Jong attractor. Drag to change the geometry."
+            ></canvas>
+          </div>
+        </div>
+        <div class="wrap footline">
+          <span class="hint"
+            ><svg viewBox="0 0 26 26" class="icon" aria-hidden="true">
+              <path
+                d="M7 3a10 10 0 0 0-4 4M19 3a10 10 0 0 1 4 4M3 19a10 10 0 0 0 4 4M23 19a10 10 0 0 1-4 4"
+              />
+              <circle cx="13" cy="13" r="2.8" /></svg
+            ><span id="gesture">Move your cursor through the field</span></span
+          >
+          <div class="caption" aria-label="Simulation controls">
+            <button
+              id="heroDetail"
+              class="figure"
+              aria-label="Inspect simulation"
+            >
+              <span class="num" id="figureNo">FIG. 01</span><i></i
+              ><span id="figureName" aria-live="polite">De Jong attractor</span
+              ><svg class="icon"><use href="#external" /></svg>
+            </button>
+            <div class="control">
+              <button id="prev" aria-label="Previous simulation">
+                <svg class="icon"><use href="#left" /></svg>
+              </button>
+              <button id="pauseHero" aria-label="Pause simulation">
+                <svg class="icon"><use href="#pause" /></svg>
+              </button>
+              <button id="next" aria-label="Next simulation">
+                <svg class="icon"><use href="#right" /></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <section id="research" class="section">
+        <div class="inner">
+          <div class="eyebrow">
+            <svg class="icon star"><use href="#spark" /></svg>Research
+          </div>
+          <div class="research-grid">
+            <h2>How do complex worlds emerge from <em>simple rules?</em></h2>
+            <div class="subjects">
+              <p>
+                A cell senses its neighbors. An animal turns to follow its
+                flock. A person adopts a convention. We study how interactions
+                at one scale give rise to patterns at another.
+              </p>
+              <details open>
+                <summary>Artificial life &amp; morphogenesis</summary>
+                <p>
+                  How can a growing body find its shape? We explore how
+                  simulated cells acquire a sense of position, divide, move, and
+                  repair damage using local signals.
+                </p>
+              </details>
+              <details>
+                <summary>Self-organization</summary>
+                <p>
+                  A uniform field can break into spots, stripes, or waves. We
+                  study which patterns survive when a local rule changes or a
+                  disturbance erases part of the field.
+                </p>
+              </details>
+              <details>
+                <summary>Collective intelligence</summary>
+                <p>
+                  How much does an individual need to know for a group to act
+                  together? We investigate how nearby encounters can carry
+                  information across a population.
+                </p>
+              </details>
+              <details>
+                <summary>Agent-based societies</summary>
+                <p>
+                  In simulated worlds, individual agents can remember, imitate,
+                  cooperate, and compete. We ask when their choices become
+                  shared conventions and how those conventions change.
+                </p>
+              </details>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section id="observatory" class="section">
+        <div class="inner">
+          <div class="eyebrow">
+            <svg class="icon star"><use href="#spark" /></svg>Observatory
+          </div>
+          <div class="subhead">
+            <h2>Living <em>systems</em></h2>
+            <p>
+              Three experiments run locally in your browser. Change one rule and
+              watch what follows.
+            </p>
+          </div>
+          <div id="catalog">
+            <button class="study" data-study="0">
+              <span class="plate"><canvas aria-hidden="true"></canvas></span
+              ><span class="study-heading"
+                ><small>FIG. 01</small><strong>De Jong attractor</strong></span
+              ><span class="question">How does iteration leave a trace?</span
+              ><svg class="icon"><use href="#external" /></svg>
+            </button>
+            <button class="study" data-study="1">
+              <span class="plate"><canvas aria-hidden="true"></canvas></span
+              ><span class="study-heading"
+                ><small>FIG. 02</small><strong>Reaction–diffusion</strong></span
+              ><span class="question"
+                >How does a pattern grow from a disturbance?</span
+              ><svg class="icon"><use href="#external" /></svg>
+            </button>
+            <button class="study" data-study="2">
+              <span class="plate"><canvas aria-hidden="true"></canvas></span
+              ><span class="study-heading"
+                ><small>FIG. 03</small><strong>Collective motion</strong></span
+              ><span class="question"
+                >How does a flock turn without a leader?</span
+              ><svg class="icon"><use href="#external" /></svg>
+            </button>
+          </div>
+        </div>
+      </section>
+      <section id="about" class="section">
+        <div class="inner about-grid">
+          <img
+            src="assets/mark.png"
+            alt=""
+            width="134"
+            height="134"
+            loading="lazy"
+          />
+          <div>
+            <div class="eyebrow">About the garden</div>
+            <h2>Garden of Becoming</h2>
+            <p>
+              We are an independent research initiative exploring how life,
+              intelligence, and societies emerge from the interactions of simple
+              computational entities.
+            </p>
+            <p>
+              Our work spans artificial life, morphogenesis, self-organizing
+              systems, and agent-based worlds. We build simulations to observe
+              how local decisions accumulate into structures that persist,
+              adapt, and sometimes disappear.
+            </p>
+            <a
+              class="text-link"
+              href="https://github.com/garden-of-becoming"
+              target="_blank"
+              rel="noopener"
+              >Visit us on GitHub
+              <svg class="icon"><use href="#external" /></svg
+            ></a>
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <div class="wrap">
+        <span>Garden of Becoming</span
+        ><a href="#top"
+          >Back to top <svg class="icon"><use href="#arrow" /></svg
+        ></a>
+      </div>
+    </footer>
+    <dialog id="lab" aria-labelledby="labName">
+      <div class="lab-shell">
+        <button class="close circle" id="close" aria-label="Close experiment">
+          <svg class="icon"><use href="#cross" /></svg>
+        </button>
+        <div class="lab-stage">
+          <canvas id="sample" aria-describedby="instruction"></canvas>
+          <p id="instruction"></p>
+        </div>
+        <div class="lab-copy">
+          <div class="eyebrow" id="labId"></div>
+          <h2 id="labName"></h2>
+          <p id="theory"></p>
+          <a id="source" target="_blank" rel="noopener" class="text-link"
+            >Model notes <svg class="icon"><use href="#external" /></svg
+          ></a>
+          <div id="settings"></div>
+          <div class="lab-buttons">
+            <button id="run">
+              <svg class="icon"><use href="#pause" /></svg><span>Pause</span>
+            </button>
+            <button id="reset">
+              <svg class="icon"><use href="#restart" /></svg>Reset
+            </button>
+          </div>
+        </div>
+      </div>
+    </dialog>
+  </body>
+</html>
