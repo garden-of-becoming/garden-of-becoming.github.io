@@ -626,3 +626,38 @@ export function drawDivision(canvas, record, mode, nodes, phase) {
   labelPair(c, one, two, r, frame.ids[first], frame.ids[first + 1], phase);
   c.restore();
 }
+
+// Header-free view for the garden. Follow the two real daughters out of
+// their parent's position, interpolating between consecutive physics steps.
+export function drawPreview(canvas, from, to = from, amount = 0) {
+  const side = canvas.width;
+  const c = canvas.getContext("2d");
+  const t = from.t + amount;
+  // A smooth camera path around the butterfly's expanding wings.
+  const span =
+    t < 60
+      ? 0.155 + 2.835 * Math.sin(((t / 60) * Math.PI) / 2) ** 1.38
+      : t < 140
+        ? 2.34 + 0.65 * (0.5 + 0.5 * Math.cos(((t - 60) * Math.PI) / 80))
+        : 2.34;
+  const scale = side / span;
+  const R = 0.0136 * scale;
+  const u = amount * amount * (3 - 2 * amount);
+  c.clearRect(0, 0, side, side);
+  for (let i = 0; i < to.n; i++) {
+    const j = 6 * i,
+      k = from === to ? j : 6 * to.origin[i];
+    const x = side / 2 + scale * (from.values[k] * (1 - u) + to.values[j] * u);
+    const y =
+      side / 2 - scale * (from.values[k + 1] * (1 - u) + to.values[j + 1] * u);
+    const sister = from !== to && i > 0 && to.origin[i - 1] === to.origin[i];
+    const r = sister ? R * (0.76 + 0.24 * u) : R;
+    const hue =
+      u < 0.5
+        ? color(from.values, k / 6, "pigment")
+        : color(to.values, i, "pigment");
+    if (sister) c.globalAlpha = Math.min(1, u * 3);
+    c.drawImage(cell(hue), x - r, y - r, 2 * r, 2 * r);
+    if (sister) c.globalAlpha = 1;
+  }
+}

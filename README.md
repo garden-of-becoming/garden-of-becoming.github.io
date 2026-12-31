@@ -10,9 +10,13 @@ This repository hosts the public website of Garden of Becoming. The page renders
 
 [Open the research page](https://garden-of-becoming.github.io/morphogenesis/) to follow a founder cell, view short movement trails, replay a division, or inspect the lineage tree. Use a brush or lasso to remove cells or bleach their pigment. Click any of the [three comparison figures](https://garden-of-becoming.github.io/morphogenesis/#findings) to replay that intervention.
 
+The homepage butterfly uses the same V5 simulation in a worker. It begins in view, pauses off screen and replays cached particle trajectories. The first divisions have shared timing with the interactive experiment. With reduced motion enabled, select Play to start the preview.
+
 The 62 specimens load their V5 rules on demand. Three have benchmark data. The others are exploratory fits. The first run starts once the experiment is visible and pauses at step 240. Reduced-motion mode starts on a single cell and waits for Play.
 
 [Download the model](https://garden-of-becoming.github.io/morphogenesis/model.zip) or read the [build instructions](morphogenesis/model/README.md). Run `python3 tests/package-model.py` after changing the source, parameters or compiled module to refresh the archive.
+
+Run `node tests/build-figures.mjs` after changes to the simulation or its inputs to update migration, bleaching and repair snapshots. The [four candidate comparisons](morphogenesis/data/finalists.json) use historical V5 validation data for lizard seed 15603. Shape, color and division counts are evaluated at step 512. Wound IoU compares the excised and intact runs. Travel measures 24-step displacement over early growth, excluding divisions and mean translation. Fractional scores are plotted on a 0–1 scale. Other bars use each metric’s maximum among the four candidates.
 
 ## Explore the systems
 

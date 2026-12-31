@@ -140,7 +140,6 @@ nav a,
 .caption,
 .control,
 .figure,
-.hint,
 .eyebrow,
 .text-link,
 .lab-buttons,
@@ -177,7 +176,7 @@ nav a {
   color: #d7e2f0;
   transition: color 0.3s;
 }
-nav a:not(.git)::after {
+nav > a:not(.git)::after {
   content: "";
   position: absolute;
   left: 0;
@@ -207,6 +206,60 @@ footer a:hover {
 .git svg {
   width: 14px;
   height: 14px;
+}
+.research-menu {
+  position: relative;
+}
+#research-toggle {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  letter-spacing: inherit;
+  color: #d7e2f0;
+}
+#research-toggle .icon {
+  width: 14px;
+  height: 14px;
+}
+#research-toggle[aria-expanded="true"] .icon {
+  transform: rotate(180deg);
+}
+#research-links {
+  position: absolute;
+  top: calc(100% + 12px);
+  left: -16px;
+  min-width: 172px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #0b1427;
+}
+#research-links a {
+  padding: 9px 12px;
+  border-radius: 6px;
+  font-size: 14px;
+}
+#research-links a:hover,
+#research-links a:focus-visible {
+  background: #172943;
+}
+@media (max-width: 760px) {
+  .research-menu {
+    display: grid;
+    justify-items: center;
+  }
+  #research-links {
+    position: static;
+    border: 0;
+    background: none;
+    min-width: 0;
+    margin-top: 8px;
+    padding: 0;
+  }
+  #research-links a {
+    justify-content: center;
+    color: var(--ice);
+  }
 }
 #menu {
   display: none;
@@ -241,12 +294,6 @@ footer a:hover {
 }
 .eyebrow {
   gap: 17px;
-}
-.rule {
-  background: #92b3ce;
-  width: 42px;
-  height: 1px;
-  display: block;
 }
 h1,
 h2,
@@ -331,20 +378,9 @@ h1 em {
   mask-image: radial-gradient(circle, #000 60%, transparent 77%);
 }
 .footline {
-  justify-content: space-between;
+  justify-content: flex-end;
   padding: 16px 0 clamp(29px, 5.4vh, 76px);
   z-index: 3;
-}
-.hint {
-  color: #94a6c1;
-  gap: 13px;
-  font-size: 13px;
-  letter-spacing: 0.028em;
-}
-.hint svg {
-  width: 21px;
-  height: 21px;
-  color: var(--ice);
 }
 .caption {
   gap: clamp(26px, 3.5vw, 68px);
@@ -788,14 +824,6 @@ input {
   .intro {
     margin: clamp(24px, 4svh, 48px) 0 0 1.5%;
   }
-  .intro .eyebrow {
-    font-size: 9px;
-    gap: 12px;
-    letter-spacing: 0.18em;
-  }
-  .rule {
-    width: 27px;
-  }
   h1 {
     font-size: clamp(70px, 19.2vw, 112px);
     margin-top: 24px;
@@ -828,9 +856,6 @@ input {
   .footline {
     justify-content: center;
     padding: 8px 0 max(22px, env(safe-area-inset-bottom));
-  }
-  .hint {
-    display: none;
   }
   .caption {
     justify-content: space-between;
@@ -980,7 +1005,7 @@ input {
   }
 }
 @media (min-width: 761px) {
-  header {
+  header:not(:has(#research-toggle[aria-expanded="true"])) {
     mix-blend-mode: lighten;
   }
 }
@@ -1042,9 +1067,6 @@ input {
   }
   .intro {
     margin-top: 13px;
-  }
-  .intro .eyebrow {
-    font-size: 8.5px;
   }
   h1 {
     margin-top: 16px;
@@ -1111,6 +1133,44 @@ input {
     bottom: 2%;
   }
 }
+.feature {
+  position: relative;
+}
+.butterfly {
+  display: grid;
+  aspect-ratio: 1;
+  position: relative;
+}
+.butterfly img,
+#butterfly {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.butterfly.ready img {
+  visibility: hidden;
+}
+#butterfly-toggle {
+  position: absolute;
+  bottom: 8px;
+  right: 0;
+  background: var(--night);
+  width: 34px;
+  height: 34px;
+}
+#butterfly-toggle[hidden] {
+  display: none;
+}
+#butterfly-toggle .icon {
+  width: 15px;
+  height: 15px;
+}
+@media (hover: hover) {
+  .feature:not(:hover) #butterfly-toggle:not(:focus-visible):not(.stopped) {
+    opacity: 0;
+  }
+}
 .featured {
   display: grid;
   grid-template-columns: 1.12fr 1fr;
@@ -1128,14 +1188,16 @@ input {
 .featured h3 em {
   display: block;
 }
-.featured img {
+.butterfly {
   justify-self: center;
   width: min(98%, 440px);
   height: auto;
   transition: transform 0.5s;
 }
-.featured:hover img {
-  transform: scale(1.04);
+@media (prefers-reduced-motion: no-preference) {
+  .featured:hover .butterfly {
+    transform: scale(1.04);
+  }
 }
 .featured p {
   max-width: 470px;
@@ -1148,7 +1210,7 @@ input {
     grid-template-columns: 1fr;
     gap: 28px;
   }
-  .featured img {
+  .butterfly {
     width: min(85%, 310px);
   }
   nav.open {
@@ -1158,6 +1220,7 @@ input {
 
 /* Let the instrument carry the front page. */
 .garden .intro h1 {
+  margin-top: 0;
   font-size: clamp(74px, min(8.6vw, 15vh), 148px);
   font-weight: 450;
   line-height: 0.96;

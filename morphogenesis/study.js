@@ -1,3 +1,4 @@
+import { founderHold, stepTime } from "./pace.js";
 import { Colony } from "./colony.js?v=5";
 import { Lineage, status, point } from "./tree.js";
 import { TissueView, localDiagram, drawDivision } from "./render.js?v=5";
@@ -319,7 +320,8 @@ function loop(now) {
   requestID = 0;
   if (!playing || !visible || document.hidden) return;
   // Give the founder its own moment on screen before the first split.
-  if (!next) next = now + (step === 0 ? 1100 / Number($("speed").value) : 0);
+  if (!next)
+    next = now + (step === 0 ? founderHold / Number($("speed").value) : 0);
   // Never catch up a long stall by skipping several visible divisions.
   if (now - next > 120) next = now;
   const initial = step,
@@ -330,18 +332,7 @@ function loop(now) {
     step < limit &&
     performance.now() - start < 14
   ) {
-    duration =
-      (step < 2
-        ? 1450
-        : step < 5
-          ? 680
-          : step < 8
-            ? 350
-            : step < 20
-              ? 115
-              : step < 112
-                ? 51
-                : 35) / Number($("speed").value);
+    duration = stepTime(step) / Number($("speed").value);
     next += duration;
     if (!forward()) break;
     if (step === 48 && (colony.scenario === 1 || colony.scenario === 2)) {

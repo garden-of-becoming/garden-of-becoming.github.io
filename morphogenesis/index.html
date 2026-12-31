@@ -29,7 +29,7 @@
     />
     <link rel="icon" href="../assets/mark.png" />
     <link rel="stylesheet" href="../site.css?v=5" />
-    <link rel="stylesheet" href="study.css?v=5b" />
+    <link rel="stylesheet" href="study.css?v=6" />
     <link
       rel="preload"
       href="../assets/fonts/Manrope.woff2"
@@ -37,8 +37,9 @@
       type="font/woff2"
       crossorigin
     />
-    <script type="module" src="study.js?v=5b"></script>
+    <script type="module" src="study.js?v=6"></script>
     <script type="module" src="methods.js?v=5"></script>
+    <script type="module" src="diagrams.js"></script>
   </head>
   <body>
     <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
@@ -342,26 +343,35 @@
             <span id="cohort"></span
             ><a href="data/results.csv" download>Data ↓</a>
           </div>
-          <details class="more">
+          <details class="more" id="matched">
             <summary>What changed?</summary>
+            <div class="compare-more">
+              <div class="figure-title">
+                <h3>Same cell counts, different rules</h3>
+                <div
+                  class="choice"
+                  id="compare-step"
+                  aria-label="Compare at step"
+                >
+                  <button aria-pressed="true">80</button
+                  ><button aria-pressed="false">160</button
+                  ><button aria-pressed="false">240</button>
+                </div>
+              </div>
+              <div
+                class="measurements"
+                id="match-bars"
+                aria-live="polite"
+              ></div>
+              <div class="diagram-note">
+                Shape IoU · 9 matched lizard runs · 1 incomplete trial excluded
+                <a href="data/matched.csv" download>Data ↓</a>
+              </div>
+            </div>
             <p>
-              Switch off active movement and cells can still push or pull each
-              other. Stop division and existing cells can still move and die.
-              Select a result to run that experiment above.
-            </p>
-            <p>
-              Each image shows one simulation at step 240. Bars show the mean
-              overlap between the centered tissue and the target silhouette
-              across separate runs. A score of 100% means the outlines match
-              exactly.
-            </p>
-            <p>
-              Stopping motion also changes how many cells can divide. In nine
-              matched lizard trials, active movement helped most early on. By
-              step 240, choosing division sites uniformly worked better than the
-              fitted preference under the same birth and death counts. One of
-              ten trials ran out of space.
-              <a href="data/matched.csv" download>Matched runs ↓</a>
+              Each bar measures overlap with the target outline. At step 80,
+              movement helps even with birth and death counts fixed. By step
+              240, uniform division attempts paired with movement score highest.
             </p>
           </details>
         </div>
@@ -413,65 +423,259 @@
               </div>
             </div>
           </div>
-          <details class="more">
+          <details id="mechanics" class="more" open>
             <summary>How cells move, divide and change color</summary>
-            <p>
-              Nearby contacts alter three signals. The cell uses these signals,
-              crowding and pigment to weigh division, survival and death.
-              Division requires space. Both daughters inherit the parent’s
-              state.
-            </p>
-            <p>
-              A successful division sends a short-lived pulse through the
-              neighborhood. This pulse changes migration speed. As cells move,
-              they change where the next split can happen. The movement trace
-              follows one cell for up to 24 steps in simulation units.
-            </p>
-            <p>
-              Cells make pigments in response to signals from their neighbors.
-              Try turning exchange off and bleaching the whole tissue. The shape
-              signals remain. Restore exchange to watch color return.
-            </p>
-            <p>
-              The same local rules run after a cut. Recovery varies by injury.
-              In ten lizard trials with a right cut, the wound overlapped an
-              uncut run by 73.1% at step 512.
-            </p>
-          </details>
-          <details id="learning" class="more">
-            <summary>Heuristic Learning</summary>
-            <div class="process">
-              <span>Fit local responses</span><b>→</b><span>Test growth</span
-              ><b>→</b><span>Revise the rule</span>
+            <div class="mechanisms">
+              <section>
+                <div class="figure-title"><h3>Cell fate</h3></div>
+                <svg
+                  class="decision-tree"
+                  viewBox="0 0 438 188"
+                  role="img"
+                  aria-label="Local signals, crowding and pigment feed into a cell’s decision. A cell may divide if there is room, survive, or die."
+                >
+                  <defs>
+                    <radialGradient id="seed-light" fx=".34" fy=".24">
+                      <stop stop-color="#e7fff9" />
+                      <stop offset=".25" stop-color="#99e4d3" />
+                      <stop offset=".85" stop-color="#5bb7a7" />
+                      <stop offset="1" stop-color="#2b685f" />
+                    </radialGradient>
+                    <g id="bio-cell">
+                      <circle r="15" fill="url(#seed-light)" />
+                      <circle
+                        r="6"
+                        cx="1"
+                        cy="1"
+                        fill="#26655d"
+                        opacity=".52"
+                      />
+                    </g>
+                  </defs>
+                  <g fill="none" stroke="#506e8b" stroke-width="1.4">
+                    <path
+                      d="M141 36 C181 36 164 94 196 94 M141 94H196 M141 152C181 152 164 94 196 94"
+                    />
+                    <path
+                      d="M245 94C278 94 260 36 295 36 M245 94H295 M245 94C278 94 260 152 295 152"
+                    />
+                  </g>
+                  <g fill="currentColor">
+                    <text x="4" y="41">Signals</text>
+                    <text x="4" y="99">Crowding</text>
+                    <text x="4" y="157">Pigment</text>
+                    <text x="355" y="41">Divide</text>
+                    <text x="355" y="99">Survive</text>
+                    <text x="355" y="157">Die</text>
+                  </g>
+                  <g stroke-width="5" stroke-linecap="round">
+                    <path d="M107 45V33" stroke="#ea9489" />
+                    <path d="M117 45V25" stroke="#8addc2" />
+                    <path d="M127 45V38" stroke="#94beee" />
+                  </g>
+                  <g fill="#a3bdd8">
+                    <circle cx="117" cy="94" r="4" />
+                    <circle cx="106" cy="87" r="4" />
+                    <circle cx="106" cy="101" r="4" />
+                    <circle cx="128" cy="87" r="4" />
+                    <circle cx="128" cy="101" r="4" />
+                  </g>
+                  <g opacity=".87">
+                    <circle cx="110" cy="147" r="8" fill="#54dbea" />
+                    <circle cx="124" cy="147" r="8" fill="#e27fad" />
+                    <circle cx="117" cy="158" r="8" fill="#ffe280" />
+                  </g>
+                  <circle
+                    cx="220"
+                    cy="94"
+                    r="35"
+                    fill="none"
+                    stroke="#8ed5c6"
+                    stroke-dasharray="2 5"
+                    opacity=".55"
+                  />
+                  <use
+                    href="#bio-cell"
+                    transform="translate(220 94) scale(1.6)"
+                  />
+                  <use
+                    href="#bio-cell"
+                    transform="translate(309 32) scale(.78)"
+                  />
+                  <use
+                    href="#bio-cell"
+                    transform="translate(331 42) scale(.78)"
+                  />
+                  <use href="#bio-cell" x="320" y="94" />
+                  <g fill="none" stroke="#91a2bc" stroke-width="1.4">
+                    <circle cx="320" cy="152" r="14" stroke-dasharray="2 6" />
+                    <path d="M315 147l10 10m-10 0 10-10" />
+                  </g>
+                </svg>
+                <p>
+                  Division needs space. Both daughters inherit the parent’s
+                  state.
+                </p>
+              </section>
+              <section>
+                <div class="figure-title">
+                  <h3>Migration after division</h3>
+                  <button class="figure-link" id="replayMotion">
+                    <svg class="icon"><use href="#restart" /></svg>Replay
+                  </button>
+                </div>
+                <canvas
+                  id="motionTrace"
+                  width="876"
+                  height="328"
+                  aria-label="Recorded cell tracks. Gold shows a stronger division pulse."
+                ></canvas>
+                <div class="playhead">
+                  <input
+                    type="range"
+                    id="traceTime"
+                    aria-label="Migration step"
+                    min="48"
+                    max="72"
+                    value="72"
+                  /><output id="traceStep">Step 72</output>
+                </div>
+                <p>
+                  Gold marks the pulse after a split. Lines trace cells as they
+                  move.
+                </p>
+              </section>
+              <section>
+                <div class="figure-title">
+                  <h3>Pigment recovery</h3>
+                  <div
+                    class="choice"
+                    id="messaging"
+                    aria-label="Pigment exchange"
+                  >
+                    <button aria-pressed="true">Exchange on</button
+                    ><button aria-pressed="false">Off</button>
+                  </div>
+                </div>
+                <div
+                  class="filmstrip"
+                  id="bleach-strip"
+                  aria-live="polite"
+                ></div>
+                <p id="pigment-finding">
+                  Neighbor signals restore the wing pattern after bleaching.
+                </p>
+              </section>
+              <section>
+                <div class="figure-title">
+                  <h3>Tissue repair</h3>
+                  <span class="figure-stat">73.1% wound IoU</span>
+                </div>
+                <div class="filmstrip" id="repair-strip"></div>
+                <p>The same rule regrows tissue. Recovery varies by injury.</p>
+                <span class="diagram-note"
+                  >Right cut at step 320 · 10 lizard runs · scored at step
+                  512</span
+                >
+              </section>
             </div>
+          </details>
+
+          <details id="learning" class="more" open>
+            <summary>Heuristic Learning</summary>
+            <div class="learning-demo">
+              <div class="figure-title">
+                <h3>Compare four candidate rules</h3>
+                <div
+                  class="choice"
+                  id="candidate"
+                  aria-label="Choose a tested rule"
+                ></div>
+              </div>
+              <div class="learning-flow">
+                <div class="sample-frame">
+                  <h4>Fit a target</h4>
+                  <canvas
+                    width="452"
+                    height="452"
+                    id="shapeGoal"
+                    aria-label="The lizard silhouette used in fitting"
+                  ></canvas>
+                  <a
+                    class="figure-link"
+                    href="https://github.com/SelfOrg-NPA/SelfOrg-NPA.github.io/tree/79a8113e0f2d8df84ec57063ce9c0cf3b7791c99/growing_demo/target_images"
+                    >NPA target ↗</a
+                  >
+                </div>
+                <svg class="icon between"><use href="#forward" /></svg>
+                <div class="sample-frame">
+                  <h4>Run the rule</h4>
+                  <canvas
+                    width="452"
+                    height="452"
+                    id="candidateShape"
+                    aria-label="Simulated tissue from the selected rule"
+                  ></canvas>
+                  <span id="ruleName"></span>
+                </div>
+                <svg class="icon between"><use href="#forward" /></svg>
+                <div class="metrics">
+                  <h4>Score the outcome</h4>
+                  <div
+                    class="measurements"
+                    id="trial-bars"
+                    aria-live="polite"
+                  ></div>
+                </div>
+              </div>
+              <div class="loopback">
+                <svg
+                  viewBox="0 0 820 45"
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M818 0v12q0 15-15 15H17q-15 0-15-15V2m-1 9L2 2l10 7"
+                  /></svg
+                ><span>Revise coefficients and repeat</span>
+              </div>
+              <div class="diagram-note">
+                <span>Lizard · seed 15603 · step 512 and early movement</span
+                ><a href="data/finalists.json" download>Scores ↓</a>
+              </div>
+            </div>
+            <dl class="rule-key">
+              <div>
+                <dt>Set by us</dt>
+                <dd>Neighborhood · physics · pulse</dd>
+              </div>
+              <div>
+                <dt>Fitted per shape</dt>
+                <dd>Growth · motion · color</dd>
+              </div>
+              <div>
+                <dt>Outside the cell rule</dt>
+                <dd>Image · clock · lineage · absolute position</dd>
+              </div>
+            </dl>
             <p>
-              Inspired by Jiayi Weng’s
-              <a href="https://trinkle23897.github.io/beating-neural-nets/"
-                >Beating Neural Nets with Code</a
-              >, we used simulation results to revise the program. We chose the
-              neighborhood, physics and form of the pulse. We searched over the
-              coefficients, scoring shape, color, travel, cell production and
-              recovery.
+              Cells share an orientation. We selected rule 2.2 across trials.
+              Three shapes were benchmarked, and 59 are exploratory.
             </p>
-            <p>
-              Each specimen has a separate fit to an
-              <a
-                href="https://github.com/SelfOrg-NPA/SelfOrg-NPA.github.io/tree/79a8113e0f2d8df84ec57063ce9c0cf3b7791c99/growing_demo/target_images"
-                >NPA target</a
-              >. The cells have a shared orientation and no access to the image,
-              clock, lineage or absolute coordinates during growth. The other 59
-              specimens are exploratory fits.
-            </p>
-            <p>
-              Related work &nbsp;
-              <a href="https://selforg-npa.github.io/"
-                >Neural Particle Automata</a
+            <div class="references">
+              <span
+                >Inspired by Jiayi Weng’s
+                <a href="https://trinkle23897.github.io/beating-neural-nets/"
+                  >Beating Neural Nets with Code</a
+                ></span
+              ><span
+                >Related &nbsp;<a href="https://selforg-npa.github.io/">NPA</a>
+                ·
+                <a href="https://distill.pub/2020/growing-ca/"
+                  >Growing NCA</a
+                ></span
               >
-              ·
-              <a href="https://distill.pub/2020/growing-ca/"
-                >Growing Neural Cellular Automata</a
-              >
-            </p>
+            </div>
           </details>
         </div>
       </section>

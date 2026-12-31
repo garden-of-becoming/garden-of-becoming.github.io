@@ -40,9 +40,10 @@
       type="font/woff2"
       crossorigin
     />
-    <link rel="stylesheet" href="site.css?v=5" />
+    <link rel="stylesheet" href="site.css?v=6" />
     <script defer src="systems.js"></script>
-    <script defer src="garden.js"></script>
+    <script defer src="garden.js?v=6"></script>
+    <script type="module" src="butterfly.js"></script>
   </head>
   <body class="garden">
     <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
@@ -91,8 +92,22 @@
             <span></span><span></span>
           </button>
           <nav id="nav" aria-label="Main">
-            <a href="#research">Research</a>
-            <a href="morphogenesis/">Morphogenesis</a>
+            <div class="research-menu">
+              <button
+                id="research-toggle"
+                aria-expanded="false"
+                aria-controls="research-links"
+              >
+                Research
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="m5 9 7 7 7-7" />
+                </svg>
+              </button>
+              <div id="research-links" hidden>
+                <a href="#research">Overview</a>
+                <a href="morphogenesis/">Morphogenesis</a>
+              </div>
+            </div>
             <a href="#observatory">Observatory</a>
             <a href="#about">About</a>
             <a
@@ -106,9 +121,6 @@
         </header>
         <div class="wrap stage">
           <div class="intro">
-            <p class="eyebrow">
-              <span class="rule"></span> Independent research initiative
-            </p>
             <h1>Garden of<br /><em>Becoming</em></h1>
             <p class="motto">Where simple rules grow into complex worlds.</p>
             <a class="explore" href="#research"
@@ -164,14 +176,6 @@
           </div>
         </div>
         <div class="wrap footline">
-          <span class="hint"
-            ><svg viewBox="0 0 26 26" class="icon" aria-hidden="true">
-              <path
-                d="M7 3a10 10 0 0 0-4 4M19 3a10 10 0 0 1 4 4M3 19a10 10 0 0 0 4 4M23 19a10 10 0 0 1-4 4"
-              />
-              <circle cx="13" cy="13" r="2.8" /></svg
-            ><span id="gesture">Move your cursor through the field</span></span
-          >
           <div class="caption" aria-label="Simulation controls">
             <button
               id="heroDetail"
@@ -224,23 +228,43 @@
               </details>
             </div>
           </div>
-          <a href="morphogenesis/" class="featured">
-            <div>
-              <h3>Programmatic <em>Morphogenesis</em></h3>
-              <p>Grow a colony, cut it and follow the cells that repair it.</p>
-              <span class="text-link"
-                >Open the experiment
-                <svg class="icon"><use href="#arrow" /></svg
-              ></span>
-            </div>
-            <img
-              loading="lazy"
-              src="morphogenesis/specimen.png?v=5b"
-              alt="A butterfly made of individual simulated cells"
-              width="720"
-              height="720"
-            />
-          </a>
+          <div class="feature">
+            <a href="morphogenesis/" class="featured">
+              <div>
+                <h3>Programmatic <em>Morphogenesis</em></h3>
+                <p>
+                  Grow a colony, cut it and follow the cells that repair it.
+                </p>
+                <span class="text-link"
+                  >Open the experiment
+                  <svg class="icon"><use href="#arrow" /></svg
+                ></span>
+              </div>
+              <span class="butterfly">
+                <img
+                  loading="lazy"
+                  src="morphogenesis/specimen.png?v=5b"
+                  alt="A butterfly grown from a single simulated cell"
+                  width="720"
+                  height="720"
+                />
+                <canvas
+                  id="butterfly"
+                  width="720"
+                  height="720"
+                  aria-hidden="true"
+                ></canvas>
+              </span>
+            </a>
+            <button
+              class="circle"
+              id="butterfly-toggle"
+              hidden
+              aria-label="Pause butterfly growth"
+            >
+              <svg class="icon" aria-hidden="true"><use href="#pause" /></svg>
+            </button>
+          </div>
         </div>
       </section>
       <section id="observatory" class="section">

@@ -6,7 +6,6 @@ const studies = [
     name: "De Jong attractor",
     source: "https://paulbourke.org/fractals/peterdejong/",
     model: Attractor,
-    hint: "Move through the field to bend the attractor",
     guide: "Move over the field or drag to bend the folds.",
     text: "Each point becomes the input for the next pair of sine and cosine calculations. After many iterations, the orbit traces a delicate structure. The controls shift two coefficients as they slowly drift.",
     sliders: [
@@ -18,7 +17,6 @@ const studies = [
     name: "Reaction–diffusion",
     source: "https://www.karlsims.com/rd.html",
     model: Reaction,
-    hint: "Draw on the surface to seed a new pattern",
     guide: "Draw inside the circle to add the second chemical.",
     text: "In the Gray–Scott model, two substances react and spread at different rates. One is replenished as the other decays. Adjust their rates to change the balance between spots, stripes, and patches.",
     sliders: [
@@ -30,7 +28,6 @@ const studies = [
     name: "Collective motion",
     source: "https://red3d.com/cwr/boids/",
     model: Flock,
-    hint: "Move among the particles to part the flock",
     guide: "Move or drag to scatter the flock.",
     text: "Each agent moves away from crowded neighbors, matches nearby headings, and turns toward its local group. A soft circular boundary contains the flock. How little alignment can sustain a shared direction?",
     sliders: [
@@ -82,7 +79,6 @@ function select(i) {
   el("figureNo").textContent = number(index);
   el("figureName").textContent = info.name;
   el("heroDetail").setAttribute("aria-label", "Explore " + info.name);
-  el("gesture").textContent = info.hint;
   field.setAttribute("aria-label", info.name + ". " + info.guide);
   hero = make(field, index);
   previous = -1;
@@ -241,20 +237,38 @@ cards.forEach((card) => {
 });
 const menu = el("menu"),
   nav = el("nav");
+const researchToggle = el("research-toggle"),
+  researchLinks = el("research-links");
+function showResearch(open) {
+  researchLinks.hidden = !open;
+  researchToggle.setAttribute("aria-expanded", String(open));
+}
+researchToggle.onclick = () => showResearch(researchLinks.hidden);
+researchToggle.parentElement.addEventListener("focusout", (event) => {
+  if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget))
+    showResearch(false);
+});
 function toggle(on) {
+  if (!on) showResearch(false);
   menu.setAttribute("aria-expanded", String(on));
   menu.setAttribute("aria-label", on ? "Close navigation" : "Open navigation");
   nav.classList.toggle("open", on);
 }
 menu.onclick = () => toggle(!nav.classList.contains("open"));
-nav.addEventListener("click", () => toggle(false));
+nav.addEventListener("click", (event) => {
+  if (event.target.closest("a")) toggle(false);
+});
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && nav.classList.contains("open")) {
+  if (e.key === "Escape" && !researchLinks.hidden) {
+    showResearch(false);
+    researchToggle.focus();
+  } else if (e.key === "Escape" && nav.classList.contains("open")) {
     toggle(false);
     menu.focus();
   }
 });
 document.addEventListener("click", (e) => {
+  if (!e.target.closest(".research-menu")) showResearch(false);
   if (!e.target.closest("header")) toggle(false);
 });
 new IntersectionObserver(([e]) => {
