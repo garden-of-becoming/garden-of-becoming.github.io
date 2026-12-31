@@ -894,18 +894,21 @@ async function load(url) {
   return r;
 }
 async function boot() {
+  const defaultId = "butterfly";
   const [specs, binary, laws, pics, initial] = await Promise.all(
     [
       "specimens.json",
       "v5.wasm",
       "settings.bin",
       "gallery.bin",
-      "rules/lizard.bin",
+      `rules/${defaultId}.bin`,
     ].map(load),
   );
   items = await specs.json();
   thumbs = readGallery(await pics.arrayBuffer());
-  cache.set(0, initial.arrayBuffer());
+  const initialIndex = items.findIndex((item) => item.id === defaultId);
+  cache.set(initialIndex, initial.arrayBuffer());
+  $("comparisonName").value = String(initialIndex);
   colony = new Colony(await binary.arrayBuffer(), await laws.arrayBuffer());
   gallery();
   comparisons(thumbs, (index, arm) => {
@@ -915,7 +918,7 @@ async function boot() {
     $("experiment").scrollIntoView({ block: "start", behavior: "instant" });
   });
   actions();
-  await init(0);
+  await init(initialIndex);
 }
 boot().catch((err) => {
   console.error(err);
