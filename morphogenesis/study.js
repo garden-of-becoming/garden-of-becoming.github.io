@@ -31,7 +31,8 @@ let genealogy,
   next = 0,
   requestID = 0,
   nearVisible = false,
-  visible = true;
+  visible = false,
+  opening = false;
 const current = () => colony.frames[step];
 const hint = (text) => ($("hint").textContent = text);
 function liveId() {
@@ -332,8 +333,10 @@ function play(run) {
   $("playPause")
     .querySelector("use")
     .setAttribute("href", run ? "#pause" : "#play");
-  if (run) schedule();
-  else if (ready && tissue.f && tissue.amount < 1) tissue.interpolate(1);
+  if (run) {
+    if (!step) hint("One founder cell. Watch it divide into two daughters.");
+    schedule();
+  } else if (ready && tissue.f && tissue.amount < 1) tissue.interpolate(1);
 }
 function schedule() {
   if (playing && visible && !document.hidden && !requestID)
@@ -354,7 +357,10 @@ let duration = 1;
 function loop(now) {
   requestID = 0;
   if (!playing || !visible || document.hidden) return;
-  if (!next) next = now + (step === 0 ? 520 / Number($("speed").value) : 0);
+  // Give the founder its own moment on screen before the first split.
+  if (!next) next = now + (step === 0 ? 1400 / Number($("speed").value) : 0);
+  // Never catch up a long stall by skipping several visible divisions.
+  if (now - next > 120) next = now;
   const initial = step,
     start = performance.now();
   while (
@@ -377,6 +383,11 @@ function loop(now) {
                 : 35) / Number($("speed").value);
     next += duration;
     if (!forward()) break;
+    if (opening && step === 160) {
+      opening = false;
+      play(false);
+      hint(normalTip);
+    }
   }
   if (step === limit) play(false);
   const phase =
@@ -389,6 +400,7 @@ function loop(now) {
   schedule();
 }
 async function seek(to) {
+  opening = false;
   const my = ++token;
   play(false);
   if (cutting) tissue.clear();
@@ -460,6 +472,7 @@ function apply() {
   if (busy || !cutting || $("apply").disabled) return;
   const n = tissue.marked.size;
   if (!colony.excise(step, tissue.marked)) return;
+  opening = false;
   limit = Math.max(limit, step + 220);
   scars();
   setTool(false);
@@ -537,12 +550,12 @@ function gallery() {
     thumb(c, i);
     b.onclick = () => {
       $("library").close();
-      init(i, false);
+      init(i);
     };
     $("specimens").append(b);
   });
 }
-async function init(i, grow) {
+function init(i, explicitReplay = false) {
   play(false);
   busy = false;
   token++;
@@ -567,14 +580,15 @@ async function init(i, grow) {
   thumb($("tiny"), i);
   all("#specimens button").forEach((b, j) => toggleButton(b, j === i));
   setTool(false);
-  if (grow) {
-    show("loading", false);
+  show("loading", false);
+  opening = true;
+  if (
+    explicitReplay ||
+    !matchMedia("(prefers-reduced-motion: reduce)").matches
+  ) {
     play(true);
   } else {
-    show("loading", true);
-    if (!(await seek(160))) return;
-    show("loading", false);
-    refresh();
+    hint("Press Play to watch the first cell divide.");
   }
 }
 function toggleButton(b, state) {
@@ -826,11 +840,17 @@ function actions() {
       pauseOrRun();
     }
   });
-  new IntersectionObserver(([e]) => {
-    visible = e.isIntersecting;
-    next = 0;
-    schedule();
-  }).observe($("stage"));
+  // Wait for the center of the tissue to be visible, even on a short screen.
+  new IntersectionObserver(
+    ([entry]) => {
+      const inView = entry.isIntersecting && entry.intersectionRatio >= 0.5;
+      if (visible === inView) return;
+      visible = inView;
+      next = 0;
+      schedule();
+    },
+    { threshold: [0, 0.5] },
+  ).observe($("stage"));
   new IntersectionObserver(([e]) => {
     nearVisible = e.isIntersecting;
     updateDiagram();
@@ -892,7 +912,7 @@ async function boot() {
   colony = new Colony(await binary.arrayBuffer(), await laws.arrayBuffer());
   gallery();
   actions();
-  await init(0, false);
+  init(0);
 }
 boot().catch((err) => {
   console.error(err);

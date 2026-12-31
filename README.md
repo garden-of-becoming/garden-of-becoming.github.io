@@ -14,6 +14,8 @@ The [model guide](https://garden-of-becoming.github.io/morphogenesis/#model) exp
 
 The [model download](https://garden-of-becoming.github.io/morphogenesis/model.zip) includes the C++ model, browser adapter, compiled module, coefficients, lineage recorder, optional Python fitter and the validation sweep. See the [model guide and commands](morphogenesis/model/README.md). Run `python3 tests/package-model.py` after changes to those files to update the archive.
 
+Opening the experiment or choosing a new specimen starts a single cell. Growth waits until at least half the tissue view is visible and pauses at step 160. Visitors who prefer reduced motion can start it with Play.
+
 The Emoji view uses a display-only lookup from signals to reference colors. Pigment shows the simulated activator pattern. Motion magnifies recent same-ID trajectories by 100×. Division replays interpolate the actual pair of recorded states. No extra simulation steps are added.
 
 ## Explore the systems
