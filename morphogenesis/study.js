@@ -1,6 +1,7 @@
-import { Colony } from "./colony.js";
+import { Colony } from "./colony.js?v=2";
 import { Lineage, status, point } from "./tree.js";
-import { TissueView, localDiagram } from "./render.js";
+import { TissueView, localDiagram, drawDivision } from "./render.js?v=2";
+import { readPalettes } from "./colors.js";
 
 const $ = (id) => document.getElementById(id),
   all = (s) => Array.from(document.querySelectorAll(s));
@@ -8,10 +9,11 @@ const show = (id, on) => ($(id).hidden = !on);
 const toggle = (id, on) => $(id).setAttribute("aria-pressed", on);
 const count = (v) => v.toLocaleString("en-US");
 
-const normalTip = "Select a cell to explore its family, or switch to Cut.";
+const normalTip = "Select a cell to replay its birth, or switch to Cut.";
 let camera = [0, 0, 2.32],
   colony,
   items,
+  palettes,
   thumbs,
   step = 0,
   limit = 512,
@@ -50,6 +52,7 @@ const mini = new Lineage($("mini"), pick, true);
 const large = new Lineage($("large"), pick, false);
 const tissue = new TissueView($("body"), {
   busy: () => busy,
+  frame: (t) => colony.frames[t],
   cutting: () => cutting,
   select: pick,
   marks: (n, strokes) => {
@@ -147,6 +150,19 @@ function treeDraw() {
     relatives(id);
   }
 }
+// Recompute the local crowding term from the same pre-move positions as observe().
+function crowding(frame, i) {
+  let sum = 0;
+  const v = frame.values,
+    spacing = colony.bank[1];
+  for (let j = 0; j < frame.n; j++)
+    if (j !== i) {
+      const squared =
+        (v[j * 6] - v[i * 6]) ** 2 + (v[j * 6 + 1] - v[i * 6 + 1]) ** 2;
+      sum += Math.max(0, 1 - squared / (4 * spacing * spacing));
+    }
+  return sum;
+}
 function updateDiagram() {
   if (!ready || !nearVisible) return;
   const f = current();
@@ -163,16 +179,63 @@ function updateDiagram() {
     channels.forEach(
       (value, k) => ($("ch" + k).textContent = value.toFixed(3)),
     );
-    $("propensity").textContent = colony.response(channels).toFixed(3);
+    const score = colony.response(channels),
+      density = crowding(f, f.ids.indexOf(localId));
+    $("propensity").textContent = score.toFixed(3);
+    $("scoreCursor").style.left = Math.max(0, Math.min(100, score * 100)) + "%";
+    const message =
+      score > 0.61
+        ? density < 5
+          ? "This cell clears both thresholds for a division attempt."
+          : "Crowding blocks division despite a high score."
+        : score < 0.37
+          ? density > 0
+            ? "This cell can die if checked."
+            : "An isolated cell is spared at a low score."
+          : "The score is in the survival band.";
+    $("decision").textContent =
+      "Crowding " + density.toFixed(2) + ". " + message;
+    $("scopeReplay").disabled = localId === 1;
   }
 }
-function refresh() {
+function refresh(phase = 1) {
   if (!ready) return;
   const f = current(),
     id = liveId(),
     node = colony.nodes[id];
   genealogy = colony.census(step, id);
-  tissue.draw(f, colony.nodes, $("view").value, id, genealogy, camera);
+  tissue.draw(
+    f,
+    colony.nodes,
+    $("view").value,
+    id,
+    genealogy,
+    camera,
+    colony.frames[step - 1],
+    palettes[colony.index],
+    phase,
+    playing,
+  );
+  const divided = node.end <= step && node.fate === "division";
+  show("watchDivision", !cutting);
+  $("watchDivision").disabled = busy || f.total === 1;
+  $("watchDivision").querySelector("span").textContent =
+    id === 1 ? "Watch division" : divided ? "Replay division" : "Replay birth";
+  show(
+    "splitKey",
+    !cutting &&
+      (playing || f.births > 0) &&
+      (playing ||
+        f.n <= 20 ||
+        (id !== 1 && (node.born === step || (divided && node.end === step)))),
+  );
+  $("viewSource").textContent = {
+    emoji: "Reference colors",
+    pigment: "Self-organized spots",
+    signals: "Three local signals",
+    family: "Lineage colors",
+    motion: "24-step trails · 100×",
+  }[$("view").value];
   $("population").textContent = count(f.n) + (f.n === 1 ? " cell" : " cells");
   $("step").textContent = "Step " + step;
   $("position").max = limit;
@@ -203,16 +266,54 @@ function refresh() {
       $("hint").textContent.startsWith("Cell #")
     )
       hint(normalTip);
-    if (id !== 1)
+    if (id !== 1 && $("view").value === "motion" && node.end > step) {
+      let j = f.ids.indexOf(id),
+        distance = 0;
+      const start = Math.max(node.born, step - 24);
+      for (let t = step; t > start; t--) {
+        const frame = colony.frames[t],
+          prev = colony.frames[t - 1],
+          k = frame.origin[j];
+        distance += Math.hypot(
+          frame.values[j * 6] - prev.values[k * 6],
+          frame.values[j * 6 + 1] - prev.values[k * 6 + 1],
+        );
+        j = k;
+      }
       hint(
-        genealogy.live[id]
-          ? "Cell #" +
-              id +
-              " and its living branch are highlighted. Select empty space to clear."
-          : "Cell #" +
-              id +
-              " has no living descendants. Open its branch to go back in time.",
+        "Cell #" +
+          id +
+          (start === step
+            ? " was just born. Its track starts here."
+            : " moved " +
+              distance.toFixed(6) +
+              " units over " +
+              (step - start) +
+              " steps. Trails are enlarged 100×."),
       );
+    } else if (id !== 1) {
+      const parent = divided ? node : colony.nodes[node.parent];
+      hint(
+        "Cell #" +
+          parent.id +
+          " → #" +
+          parent.children.join(" + #") +
+          " at step " +
+          parent.end +
+          ". Select empty space to clear.",
+      );
+    } else if (f.n <= 20 && f.births && selected === 1) {
+      const parent = colony.nodes[colony.nodes[f.total].parent];
+      hint(
+        "Cell #" +
+          parent.id +
+          " → #" +
+          parent.children.join(" + #") +
+          " at step " +
+          parent.end +
+          ".",
+      );
+    }
   }
   updateDiagram();
 }
@@ -232,6 +333,7 @@ function play(run) {
     .querySelector("use")
     .setAttribute("href", run ? "#pause" : "#play");
   if (run) schedule();
+  else if (ready && tissue.f && tissue.amount < 1) tissue.interpolate(1);
 }
 function schedule() {
   if (playing && visible && !document.hidden && !requestID)
@@ -248,10 +350,11 @@ function forward() {
   step++;
   return true;
 }
+let duration = 1;
 function loop(now) {
   requestID = 0;
   if (!playing || !visible || document.hidden) return;
-  if (!next) next = now;
+  if (!next) next = now + (step === 0 ? 520 / Number($("speed").value) : 0);
   const initial = step,
     start = performance.now();
   while (
@@ -260,13 +363,29 @@ function loop(now) {
     step < limit &&
     performance.now() - start < 14
   ) {
-    next +=
-      (step < 8 ? 200 : step < 20 ? 95 : step < 112 ? 51 : 35) /
-      Number($("speed").value);
+    duration =
+      (step < 2
+        ? 1450
+        : step < 5
+          ? 680
+          : step < 8
+            ? 350
+            : step < 20
+              ? 115
+              : step < 112
+                ? 51
+                : 35) / Number($("speed").value);
+    next += duration;
     if (!forward()) break;
   }
   if (step === limit) play(false);
-  if (initial !== step || !playing) refresh();
+  const phase =
+    playing && !current().removed
+      ? Math.max(0, Math.min(1, 1 - (next - now) / duration))
+      : 1;
+  if (initial !== step || !playing) refresh(phase);
+  else if (tissue.running && tissue.progress < 1 && phase > tissue.progress)
+    tissue.interpolate(phase);
   schedule();
 }
 async function seek(to) {
@@ -391,10 +510,11 @@ function thumb(c, index) {
   const ctx = c.getContext("2d"),
     w = c.width;
   ctx.clearRect(0, 0, w, w);
-  ctx.fillStyle = "#98e8d3";
+  const preview = palettes[index].preview;
   const data = thumbs.subarray(1600 * index, 1600 * (index + 1)),
     scale = w / 256;
   for (let j = 0; j < data.length; j += 2) {
+    ctx.fillStyle = preview[j / 2];
     ctx.beginPath();
     ctx.arc(
       data[j] * scale,
@@ -460,7 +580,113 @@ async function init(i, grow) {
 function toggleButton(b, state) {
   b.setAttribute("aria-pressed", state);
 }
+let split,
+  replayID = 0;
+function renderSplit() {
+  if (!$("division").open || !split) return;
+  drawDivision(
+    $("splitCanvas"),
+    split,
+    $("view").value,
+    palettes[colony.index],
+    colony.nodes,
+    Number($("splitTime").value) / 1000,
+  );
+}
+function replay() {
+  cancelAnimationFrame(replayID);
+  const start = performance.now();
+  function tick(now) {
+    if (!$("division").open) return;
+    const u = Math.max(0, Math.min(1, (now - start - 350) / 1700));
+    $("splitTime").value = 1000 * u * u * (3 - 2 * u);
+    renderSplit();
+    if (u < 1) replayID = requestAnimationFrame(tick);
+  }
+  tick(start);
+}
+function watchDivision(target = liveId()) {
+  if (!ready || cutting || busy || current().total === 1) return;
+  play(false);
+  refresh();
+  const node = colony.nodes[target];
+  // Nodes are appended in pairs at division. With no explicit selection,
+  // the last ID so far points back to the latest recorded division.
+  const parent =
+    node.id === 1
+      ? colony.nodes[current().total].parent
+      : node.fate === "division" && node.end <= step
+        ? node.id
+        : node.parent;
+  split = colony.division(parent, step);
+  if (!split) return;
+  const { frame, previous, first } = split;
+  $("divisionCaption").innerHTML =
+    "<b>Parent #" +
+    parent +
+    "</b> &nbsp;→&nbsp; <strong>Daughters #" +
+    frame.ids[first] +
+    " and #" +
+    frame.ids[first + 1] +
+    "</strong>";
+  $("parentStep").textContent = "Step " + previous.t;
+  $("daughterStep").textContent =
+    "Step " +
+    frame.t +
+    (frame !== colony.frames[frame.t] ? " · before cut" : "");
+  const updated = frame.values.subarray(first * 6 + 2, first * 6 + 5);
+  const score = colony.response(updated),
+    density = crowding(previous, split.mother);
+  $("splitEvidence").textContent =
+    "The parent’s updated score was " +
+    score.toFixed(4) +
+    " (above 0.61). Crowding was " +
+    density.toFixed(3) +
+    " (below 5). A random division attempt found room for both daughters.";
+  $("division").showModal();
+  $("division").scrollTop = 0;
+  $("splitTime").value = 1000;
+  renderSplit();
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) replay();
+}
 function actions() {
+  $("watchDivision").onclick = () => watchDivision();
+  $("scopeReplay").onclick = () => watchDivision(localId);
+  $("splitReplay").onclick = replay;
+  $("splitTime").oninput = () => {
+    cancelAnimationFrame(replayID);
+    renderSplit();
+  };
+  $("division").onclose = () => cancelAnimationFrame(replayID);
+  new ResizeObserver(renderSplit).observe($("splitCanvas"));
+  $("splitBranch").onclick = () => {
+    $("division").close();
+    pick(split.previous.ids[split.mother]);
+    openTree(true);
+  };
+  $("showSplit").onclick = async () => {
+    const { previous, frame, mother, first } = split;
+    const parent = previous.ids[mother];
+    $("division").close();
+    tissue.resetCamera();
+    const beforeCut =
+      frame !== colony.frames[frame.t] &&
+      ![frame.ids[first], frame.ids[first + 1]].every((id) =>
+        colony.frames[frame.t].ids.includes(id),
+      );
+    await seek(beforeCut ? previous.t : frame.t);
+    pick(parent);
+    const a = current().ids.indexOf(beforeCut ? parent : frame.ids[first]);
+    if (a >= 0 && current().n > 12) {
+      tissue.zoom = Math.min(10, Math.max(2.7, 0.09 * step));
+      tissue.locate(a);
+    }
+    if (beforeCut)
+      hint(
+        "A daughter was excised on the birth step. Showing the parent just before division.",
+      );
+    $("stage").scrollIntoView({ block: "center" });
+  };
   $("playPause").onclick = pauseOrRun;
   $("restartSim").onclick = () => init(colony.index, true);
   $("position").oninput = (e) => seek(Number(e.target.value));
@@ -651,10 +877,17 @@ async function load(url) {
   return r;
 }
 async function boot() {
-  const [specs, binary, laws, pics] = await Promise.all(
-    ["specimens.json", "tissue.wasm", "response.bin", "previews.bin"].map(load),
+  const [specs, binary, laws, pics, dyes] = await Promise.all(
+    [
+      "specimens.json",
+      "tissue.wasm",
+      "response.bin",
+      "previews.bin",
+      "colors.bin",
+    ].map(load),
   );
   items = await specs.json();
+  palettes = readPalettes(await dyes.arrayBuffer(), items.length);
   thumbs = new Uint8Array(await pics.arrayBuffer());
   colony = new Colony(await binary.arrayBuffer(), await laws.arrayBuffer());
   gallery();

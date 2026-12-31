@@ -8,10 +8,37 @@ const c = new Colony(
   asset("tissue.wasm"),
   bank.buffer.slice(bank.byteOffset, bank.byteOffset + bank.byteLength),
 );
+import { readPalettes } from "../morphogenesis/colors.js";
 const names = JSON.parse(asset("specimens.json"));
 assert.equal(names.length, 62);
+const dyes = asset("colors.bin");
+const palettes = readPalettes(
+  dyes.buffer.slice(dyes.byteOffset, dyes.byteOffset + dyes.byteLength),
+  names.length,
+);
+function transitions(t) {
+  const f = c.frames[t],
+    old = c.frames[t - 1];
+  assert.equal(f.origin.length, f.n);
+  for (let j = 0; j < f.n; j++) {
+    const node = c.nodes[f.ids[j]],
+      prev = old.ids[f.origin[j]];
+    assert.equal(prev, node.born === t ? node.parent : node.id);
+    if (node.born === t) {
+      const split = c.division(node.parent, t);
+      assert.equal(split.previous.ids[split.mother], node.parent);
+      assert.equal(split.mother, f.origin[j]);
+      assert.equal(
+        split.frame.ids[split.first + 1],
+        c.nodes[node.parent].children[1],
+      );
+      assert.equal(c.division(node.parent, t - 1), null);
+    }
+  }
+}
 const ids = process.argv.slice(2).map(Number);
 function validate(t) {
+  transitions(t);
   const frame = c.frames[t];
   assert.equal(new Set(frame.ids).size, frame.n);
   const active = new Set(frame.ids);
@@ -29,6 +56,15 @@ for (const i of ids.length ? ids : names.map((_, i) => i)) {
   c.init(i);
   for (let t = 1; t <= 160; t++) assert(c.advance());
   validate(160);
+  const palette = palettes[i];
+  assert.equal(palette.preview.length, 800);
+  const f160 = c.frames[160];
+  const colors = Array.from(f160.ids, (_, j) => palette.shade(f160.values, j));
+  assert(colors.every((h) => /^rgb[(]\d+,\d+,\d+[)]$/.test(h)));
+  if (i === 0) {
+    assert(new Set(colors).size > 20);
+    for (let t = 1; t <= 160; t++) transitions(t);
+  }
   assert(c.frames[160].n >= 100);
   console.log(i, names[i].id, c.frames[160].n);
   if (i > 2) continue;
@@ -62,3 +98,13 @@ for (const i of ids.length ? ids : names.map((_, i) => i)) {
   validate(270);
   assert.equal(c.asCSV(270).split("\n").length, c.frames[270].total + 2);
 }
+
+// A same-step excision must keep the original pair available for replay.
+c.init(0);
+assert(c.advance());
+assert(c.excise(1, new Set([1])));
+transitions(1);
+assert.deepEqual(Array.from(c.division(1, 1).frame.ids), [2, 3]);
+assert.deepEqual(Array.from(c.frames[1].ids), [2]);
+assert(c.advance());
+transitions(2);

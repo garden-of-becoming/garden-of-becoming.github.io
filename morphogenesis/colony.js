@@ -65,7 +65,7 @@ export class Colony {
     a.end = t;
     a.fate = fate;
   }
-  remember(t, ids, births, deaths, removed) {
+  remember(t, ids, births, deaths, removed, origin = null) {
     const p = this.api;
     const raw = new Float32Array(
       p.memory.buffer,
@@ -87,6 +87,7 @@ export class Colony {
     this.frames[t] = {
       t,
       ids,
+      origin,
       values,
       births,
       deaths,
@@ -123,7 +124,8 @@ export class Colony {
     }
     if (k !== n || n !== prior.length + forks - lost)
       throw Error("Particle history mismatch");
-    this.remember(t, ids, forks, lost, 0);
+    // Copy the exact predecessor slots before the next WASM step reuses them.
+    this.remember(t, ids, forks, lost, 0, prev.slice());
     return true;
   }
   excise(t, indices) {
@@ -163,8 +165,29 @@ export class Colony {
       frame.births,
       frame.deaths,
       frame.removed + cut.length,
+      frame.origin.filter((_, i) => !indices.has(i)),
     );
+    // A cut can remove a daughter at the very step it was born. Keep the
+    // original pair for replay, including when several cuts share one step.
+    this.frames[t].beforeCut = frame.beforeCut || frame;
     return true;
+  }
+  division(parent, t) {
+    const node = this.nodes[parent];
+    if (!node || node.end > t || node.fate !== "division") return null;
+    const previous = this.frames[node.end - 1];
+    const f = this.frames[node.end];
+    const frame = f.beforeCut || f;
+    const first = frame.ids.indexOf(node.children[0]);
+    if (
+      first < 0 ||
+      frame.ids[first + 1] !== node.children[1] ||
+      previous.ids[frame.origin[first]] !== parent ||
+      frame.origin[first] !== frame.origin[first + 1]
+    ) {
+      throw Error("Division record mismatch");
+    }
+    return { previous, frame, mother: frame.origin[first], first };
   }
   census(t, selected) {
     const size = this.frames[t].total + 1,

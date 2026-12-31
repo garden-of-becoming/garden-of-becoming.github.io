@@ -12,6 +12,10 @@ This repository hosts the public website of Garden of Becoming. The page renders
 
 The [model guide](https://garden-of-becoming.github.io/morphogenesis/#model) explains the role of local signals and shape-specific parameters. The [measurements](https://garden-of-becoming.github.io/morphogenesis/#findings) refer to the continuous-contact lizard experiments. Browser simulations use WebAssembly and load the compiled runtime, fitted responses and preview data from this site. No interaction data is uploaded.
 
+The [model download](https://garden-of-becoming.github.io/morphogenesis/model.zip) includes the C++ model, browser adapter, compiled module, coefficients, lineage recorder, optional Python fitter and the validation sweep. See the [model guide and commands](morphogenesis/model/README.md). Run `python3 tests/package-model.py` after changes to those files to update the archive.
+
+The Emoji view uses a display-only lookup from signals to reference colors. Pigment shows the simulated activator pattern. Motion magnifies recent same-ID trajectories by 100×. Division replays interpolate the actual pair of recorded states. No extra simulation steps are added.
+
 ## Explore the systems
 
 - [De Jong attractor](https://paulbourke.org/fractals/peterdejong/) — The orbit of a two-dimensional map accumulates into a density image. Move the pointer over the canvas to perturb the coefficients. Sliders add offsets to the slowly varying map.
