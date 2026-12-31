@@ -1111,3 +1111,47 @@ input {
     bottom: 2%;
   }
 }
+.featured {
+  display: grid;
+  grid-template-columns: 1.12fr 1fr;
+  align-items: center;
+  gap: 6%;
+  margin-top: clamp(70px, 8vw, 135px);
+  padding-top: clamp(50px, 6vw, 90px);
+  border-top: 1px solid var(--line);
+}
+.featured h3 {
+  font: 400 clamp(48px, 5.35vw, 88px) / 0.97 var(--serif);
+  letter-spacing: -0.045em;
+  margin: 28px 0;
+}
+.featured h3 em {
+  display: block;
+}
+.featured img {
+  justify-self: center;
+  width: min(98%, 440px);
+  height: auto;
+  transition: transform 0.5s;
+}
+.featured:hover img {
+  transform: scale(1.04);
+}
+.featured p {
+  max-width: 470px;
+}
+.featured .text-link {
+  margin-top: 25px;
+}
+@media (max-width: 760px) {
+  .featured {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+  .featured img {
+    width: min(85%, 310px);
+  }
+  nav.open {
+    gap: 18px;
+  }
+}

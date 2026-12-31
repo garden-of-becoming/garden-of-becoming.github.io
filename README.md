@@ -6,6 +6,12 @@ Where simple rules grow into complex worlds.
 
 This repository hosts the public website of Garden of Becoming. The page renders three interactive studies on a Canvas in your browser. The simulation code has no runtime dependencies, analytics, or remote data feeds.
 
+## Programmatic Morphogenesis
+
+[Open the research page](https://garden-of-becoming.github.io/morphogenesis/). Choose among 62 fitted specimens, replay growth from a single cell, mark an injury with a brush or lasso, or follow the descendants of a cell. Tree records are generated from each particle's actual fate during simulation. A CSV export includes divisions, natural deaths and excisions up to the selected step.
+
+The [model guide](https://garden-of-becoming.github.io/morphogenesis/#model) explains the role of local signals and shape-specific parameters. The [measurements](https://garden-of-becoming.github.io/morphogenesis/#findings) refer to the continuous-contact lizard experiments. Browser simulations use WebAssembly and load the compiled runtime, fitted responses and preview data from this site. No interaction data is uploaded.
+
 ## Explore the systems
 
 - [De Jong attractor](https://paulbourke.org/fractals/peterdejong/) — The orbit of a two-dimensional map accumulates into a density image. Move the pointer over the canvas to perturb the coefficients. Sliders add offsets to the slowly varying map.
@@ -23,3 +29,7 @@ The simulations are in [systems.js](systems.js). [garden.js](garden.js) manages 
 ## Type
 
 The site includes the Latin web fonts Cormorant Garamond and Manrope from Google Fonts under the SIL Open Font License. See the [Cormorant](assets/fonts/cormorantgaramond-OFL.txt) and [Manrope](assets/fonts/manrope-OFL.txt) license files.
+
+## Checking the genealogy
+
+Run `npm test` with Node.js 20 or newer. The checks grow all 62 specimens, then exercise excision, rewinding, branching, parent links, and CSV counts on the lizard, butterfly, and fish. To check only the lizard, run `node tests/lineage.mjs 0`.

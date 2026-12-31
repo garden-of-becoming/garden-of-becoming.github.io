@@ -1,0 +1,64 @@
+import { readFileSync as read } from "node:fs";
+import { strict as assert } from "node:assert";
+import { Colony } from "../morphogenesis/colony.js";
+const asset = (name) =>
+  read(new URL("../morphogenesis/data/" + name, import.meta.url));
+const bank = asset("response.bin");
+const c = new Colony(
+  asset("tissue.wasm"),
+  bank.buffer.slice(bank.byteOffset, bank.byteOffset + bank.byteLength),
+);
+const names = JSON.parse(asset("specimens.json"));
+assert.equal(names.length, 62);
+const ids = process.argv.slice(2).map(Number);
+function validate(t) {
+  const frame = c.frames[t];
+  assert.equal(new Set(frame.ids).size, frame.n);
+  const active = new Set(frame.ids);
+  assert.equal(c.census(t, 1).live[1], frame.n);
+  for (let i = 1; i <= frame.total; i++) {
+    const p = c.nodes[i];
+    assert(p.born <= t);
+    assert.equal(active.has(i), p.end > t);
+    assert(i === 1 || c.nodes[p.parent].children.includes(i));
+    if (p.end <= t && p.fate === "division") assert.equal(p.children.length, 2);
+    assert(p.end >= p.born);
+  }
+}
+for (const i of ids.length ? ids : names.map((_, i) => i)) {
+  c.init(i);
+  for (let t = 1; t <= 160; t++) assert(c.advance());
+  validate(160);
+  assert(c.frames[160].n >= 100);
+  console.log(i, names[i].id, c.frames[160].n);
+  if (i > 2) continue;
+  for (let t = 161; t <= 260; t++) assert(c.advance());
+  const f = c.frames[240],
+    hold = new Set();
+  f.ids.forEach((id, j) => {
+    if (f.values[j * 6] > f.x + 0.2) hold.add(j);
+  });
+  const other = f.values.filter((_, j) => !hold.has(Math.floor(j / 6)));
+  assert(c.excise(240, hold));
+  assert.deepEqual(other, c.frames[240].values);
+  assert.equal(c.frames.length, 241);
+  validate(240);
+  validate(100);
+  for (let t = 241; t <= 512; t++) assert(c.advance());
+  validate(512);
+  console.log("post", c.frames[512].n, "after", hold.size, "cuts");
+  assert(c.frames[512].n > c.frames[240].n);
+  assert(c.excise(280, new Set([0, 1, 2, 7])));
+  validate(280);
+  validate(241);
+  assert(c.excise(210, new Set([0, 1, 2])));
+  validate(210);
+  assert(c.excise(210, new Set([3, 4, 5])));
+  assert.deepEqual(
+    c.injuries.map((a) => a.cut.length),
+    [3, 3],
+  );
+  for (let t = 0; t < 60; t++) assert(c.advance());
+  validate(270);
+  assert.equal(c.asCSV(270).split("\n").length, c.frames[270].total + 2);
+}

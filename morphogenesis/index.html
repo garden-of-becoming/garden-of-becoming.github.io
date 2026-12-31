@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Programmatic Morphogenesis · Garden of Becoming</title>
+    <meta
+      name="description"
+      content="Grow a form from a single cell. Cut into living patterns, watch them repair, and trace each cell back to the founder. An interactive study by Garden of Becoming."
+    />
+    <meta name="theme-color" content="#060b1b" />
+    <meta property="og:title" content="Programmatic Morphogenesis" />
+    <meta
+      property="og:description"
+      content="A study of local signals, growth, and repair in free-moving particles."
+    />
+    <meta
+      property="og:image"
+      content="https://garden-of-becoming.github.io/morphogenesis/cover.jpg"
+    />
+    <meta
+      property="og:url"
+      content="https://garden-of-becoming.github.io/morphogenesis/"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link
+      rel="canonical"
+      href="https://garden-of-becoming.github.io/morphogenesis/"
+    />
+    <link rel="icon" href="../assets/mark.png" />
+    <link rel="stylesheet" href="../site.css" />
+    <link rel="stylesheet" href="study.css" />
+    <link
+      rel="preload"
+      href="../assets/fonts/CormorantGaramond.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="../assets/fonts/CormorantGaramond-Italic.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <script type="module" src="study.js"></script>
+    <script type="module" src="findings.js"></script>
+  </head>
+  <body>
+    <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+      <symbol id="down" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7" /></symbol>
+      <symbol id="forward" viewBox="0 0 24 24">
+        <path d="M3 12h17m-7-7 7 7-7 7" />
+      </symbol>
+      <symbol id="out" viewBox="0 0 24 24">
+        <path d="M5 19 19 5M6 5h13v13" />
+      </symbol>
+      <symbol id="restart" viewBox="0 0 24 24">
+        <path d="M3 10a9 9 0 1 1 2 8M3 4v6h6" />
+      </symbol>
+      <symbol id="play" viewBox="0 0 24 24">
+        <path d="M6 3v18l15-9Z" fill="currentColor" stroke="none" />
+      </symbol>
+      <symbol id="pause" viewBox="0 0 24 24">
+        <path d="M8 5v14m8-14v14" stroke-width="3" />
+      </symbol>
+      <symbol id="cross" viewBox="0 0 24 24">
+        <path d="m5 5 14 14M19 5 5 19" />
+      </symbol>
+      <symbol id="expand" viewBox="0 0 24 24">
+        <path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5" />
+      </symbol>
+      <symbol id="inspect" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="7.5" />
+        <circle cx="12" cy="12" r="2" />
+        <path d="M12 1v5m0 12v5M1 12h5m12 0h5" />
+      </symbol>
+      <symbol id="scissors" viewBox="0 0 24 24">
+        <circle cx="6" cy="6" r="3" />
+        <circle cx="6" cy="18" r="3" />
+        <path d="M8.1 8.1 21 21M8.1 15.9 21 3" />
+      </symbol>
+      <symbol id="download" viewBox="0 0 24 24">
+        <path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" />
+      </symbol>
+      <symbol id="spark" viewBox="0 0 24 24">
+        <path
+          fill="currentColor"
+          stroke="none"
+          d="M12 0C11 10 10 11 0 12c10 1 11 2 12 12 1-10 2-11 12-12C14 11 13 10 12 0Z"
+        />
+      </symbol>
+    </svg>
+    <a class="skip" href="#experiment">Skip to experiment</a>
+    <header class="measure" id="top">
+      <a class="home" href="../"
+        ><img width="48" height="48" src="../assets/mark.png" alt="" />Garden of
+        Becoming</a
+      >
+      <nav aria-label="Study">
+        <a href="#experiment">Experiment</a><a href="#model">How it works</a
+        ><a href="#findings">Findings</a>
+      </nav>
+    </header>
+    <main>
+      <section class="head measure">
+        <h1>Programmatic <em>Morphogenesis</em></h1>
+        <p>
+          Grow a body from one cell. Remove part of it, then trace the cells
+          that rebuild it.
+        </p>
+      </section>
+      <section
+        id="experiment"
+        class="measure"
+        aria-label="Interactive growth experiment"
+      >
+        <div class="workspace" id="workspace">
+          <div class="tissue">
+            <div class="bar">
+              <button
+                id="choose"
+                aria-haspopup="dialog"
+                title="Browse 62 specimens"
+              >
+                <canvas
+                  width="72"
+                  height="72"
+                  id="tiny"
+                  aria-hidden="true"
+                ></canvas
+                ><span id="name">Lizard</span><span id="gallerySize">· 62</span
+                ><svg class="icon"><use href="#down" /></svg>
+              </button>
+              <div class="switch" aria-label="Interaction">
+                <button id="inspectMode" aria-pressed="true">
+                  <svg class="icon"><use href="#inspect" /></svg>Inspect
+                </button>
+                <button id="cutMode" aria-pressed="false">
+                  <svg class="icon"><use href="#scissors" /></svg>Cut
+                </button>
+              </div>
+              <select id="view" aria-label="Color cells by">
+                <option value="pigment">Pigment</option>
+                <option value="signals">Signals</option>
+                <option value="family">Families</option>
+              </select>
+            </div>
+            <div id="stage">
+              <canvas
+                id="body"
+                aria-label="Living tissue. Select a particle to see its ancestors or use Cut to remove cells."
+              ></canvas>
+              <span id="live"
+                ><i></i><span id="population">Growing…</span></span
+              >
+              <div id="magnify">
+                <button id="smaller" aria-label="Zoom out">−</button
+                ><button id="recenter" title="Reset view">1×</button
+                ><button id="larger" aria-label="Zoom in">+</button>
+              </div>
+              <span id="tooltip" hidden></span>
+              <div id="loading" role="status">Growing the first cells…</div>
+            </div>
+            <div id="hint" role="status">
+              Select a cell to explore its family, or switch to Cut.
+            </div>
+          </div>
+          <aside id="side">
+            <div id="genealogy">
+              <div class="sidehead">
+                <h2>Lineage tree</h2>
+                <button
+                  id="openTree"
+                  aria-label="Expand lineage tree"
+                  title="Expand tree"
+                >
+                  <svg class="icon"><use href="#expand" /></svg>
+                </button>
+              </div>
+              <div id="miniHolder">
+                <canvas
+                  id="mini"
+                  aria-label="Radial lineage. Select a node to highlight its descendants."
+                ></canvas>
+              </div>
+              <div class="key">
+                <span>Living</span><span>Lost</span><span>Cut</span>
+              </div>
+              <div id="selected" class="detail"></div>
+              <div class="sidebuttons">
+                <button class="small" id="branch">Explore branch</button
+                ><button
+                  class="quiet"
+                  id="csv"
+                  title="Export complete tree as CSV"
+                >
+                  <svg class="icon"><use href="#download" /></svg>CSV
+                </button>
+              </div>
+            </div>
+            <div id="edit" hidden>
+              <div class="sidehead">
+                <h2>Excision</h2>
+                <button id="cancelCut" aria-label="Cancel cut">
+                  <svg class="icon"><use href="#cross" /></svg>
+                </button>
+              </div>
+              <p>
+                Mark the tissue to remove. The surviving cells will keep
+                following the same local rules.
+              </p>
+              <div class="switch">
+                <button id="pen" aria-pressed="true">Brush</button
+                ><button id="loop" aria-pressed="false">Lasso</button>
+              </div>
+              <label id="radiusLabel"
+                >Brush radius <output id="brushValue"></output
+                ><input type="range" min="3" max="34" value="13" id="radius"
+              /></label>
+              <div class="preset">
+                <span>Preset cuts</span>
+                <div class="row">
+                  <button data-cut="center">Center</button
+                  ><button data-cut="right">Right</button
+                  ><button data-cut="half">Half</button>
+                </div>
+              </div>
+              <div class="pending">
+                <span id="marked">0 cells</span
+                ><button class="quiet" id="undo">Undo</button
+                ><button class="quiet" id="clear">Clear</button>
+              </div>
+              <button id="apply" class="primary" disabled>
+                Cut &amp; regrow <svg class="icon"><use href="#forward" /></svg>
+              </button>
+            </div>
+          </aside>
+        </div>
+        <div class="timeline">
+          <button id="playPause" class="primary" aria-label="Play">
+            <svg class="icon"><use href="#play" /></svg>
+          </button>
+          <button
+            id="restartSim"
+            title="Restart from one cell"
+            aria-label="Restart from one cell"
+          >
+            <svg class="icon"><use href="#restart" /></svg
+            ><span>From seed</span>
+          </button>
+          <div class="scrub">
+            <input
+              id="position"
+              type="range"
+              min="0"
+              max="512"
+              value="0"
+              aria-label="Simulation step"
+            />
+            <div id="scars"></div>
+          </div>
+          <span id="step">Step 0</span>
+          <select id="speed" aria-label="Playback speed">
+            <option value=".25">0.25×</option>
+            <option value="1" selected>1×</option>
+            <option value="3">3×</option>
+          </select>
+        </div>
+        <div class="below">
+          <span id="eventCount">One founder cell</span>
+          <button id="traceGrowth" class="quiet" hidden>
+            Trace new growth
+            <svg class="icon"><use href="#inspect" /></svg></button
+          ><button id="tryCut" class="quiet">
+            Try a right cut <svg class="icon"><use href="#forward" /></svg>
+          </button>
+        </div>
+        <noscript>Turn on JavaScript to grow and inspect the tissue.</noscript>
+      </section>
+
+      <section id="model" class="chapter">
+        <div class="prose">
+          <div class="eyebrow">
+            <svg class="icon star"><use href="#spark" /></svg>Inside the model
+          </div>
+          <h2>How does a cell <em>find its place?</em></h2>
+          <p class="standfirst">
+            Each particle moves freely in a continuous plane. It senses nearby
+            cells and exchanges three internal signals. The same update runs
+            during growth and after injury.
+          </p>
+          <div class="lesson">
+            <div class="scope">
+              <canvas
+                id="neighbors"
+                aria-label="Interactive neighborhood around the selected cell"
+              ></canvas>
+              <div class="scope-readout">
+                <span id="neighborsInfo"></span
+                ><button id="pickLocal" class="quiet">Another cell ↻</button>
+              </div>
+              <div class="chemical">
+                <span>Signal 1<b id="ch0"></b></span
+                ><span>Signal 2<b id="ch1"></b></span
+                ><span>Signal 3<b id="ch2"></b></span
+                ><span>Response<b id="propensity"></b></span>
+              </div>
+            </div>
+            <div class="chapters">
+              <details open>
+                <summary>01　Sense nearby cells</summary>
+                <p>
+                  Only particles within a radius of 0.105 simulation units
+                  contribute. A cell groups contacts into six directions. Closer
+                  neighbors carry more weight. Pick a point in the diagram to
+                  move the center of observation.
+                </p>
+              </details>
+              <details>
+                <summary>02　Exchange signals</summary>
+                <p>
+                  Opposite contacts stimulate the three channels in opposite
+                  ways. Neighboring cells also exchange signals, smoothing local
+                  differences. Four rounds of exchange run in every step. Select
+                  this step to see the three values as red, green, and blue.
+                </p>
+              </details>
+              <details>
+                <summary>03　Move, divide, or die</summary>
+                <p>
+                  A fitted response maps the three signals to a tendency to
+                  divide or die. Above 0.61, a cell can attempt division if
+                  there is room. Below 0.37, a cell with nearby contacts can
+                  die. Both events involve chance. Daughters inherit identical
+                  signals and separate in a random direction. Short-range forces
+                  keep particles moving.
+                </p>
+              </details>
+              <details>
+                <summary>04　Repair after a cut</summary>
+                <p>
+                  Removal changes which neighbors a survivor can sense. Some
+                  cells along the opening can divide again. There is no separate
+                  repair routine, and a severe cut can leave permanent gaps.
+                </p>
+                <button id="lessonCut" class="text-link">
+                  Try it on this specimen
+                  <svg class="icon"><use href="#forward" /></svg>
+                </button>
+              </details>
+            </div>
+          </div>
+          <p class="note">
+            The diagram magnifies the simulation above. Lines show contacts. The
+            response is evaluated on the displayed signals and can change before
+            the next decision.
+          </p>
+          <div class="context">
+            <h3>Where does the shape come from?</h3>
+            <p>
+              We fit a separate growth response to each target silhouette
+              offline. During a run, the cells never read that image, a global
+              clock, or an absolute coordinate. The response carries information
+              about the shape. Local interactions determine how the tissue
+              develops.
+            </p>
+            <p>
+              A cell never sees its family tree. IDs and kinship are recorded
+              separately for observation. The particles share a sense of
+              direction. Local exchanges make their signals informative about
+              relative position. A separate color system produces the spots you
+              see in the pigment view.
+            </p>
+          </div>
+        </div>
+      </section>
+      <section id="findings" class="chapter">
+        <div class="prose">
+          <div class="eyebrow">
+            <svg class="icon star"><use href="#spark" /></svg>Findings
+          </div>
+          <h2>Position comes <em>early.</em></h2>
+          <p class="standfirst">
+            By step 16, the relative positions of the particles were already
+            easy to predict from their signals. The lizard’s outline took much
+            longer to form.
+          </p>
+          <figure>
+            <figcaption>One rule, two timescales</figcaption>
+            <div class="legend">
+              <span>Position R²</span><span>Shape IoU</span
+              ><span>Uniform growth IoU</span>
+            </div>
+            <div id="chart"></div>
+            <div class="axis">
+              <span id="hoverReadout"></span
+              ><a href="data/growth.csv" download>Mean data ↓</a>
+            </div>
+          </figure>
+          <div class="context">
+            <h3>What the curves measure</h3>
+            <p>
+              Each point averages 20 lizard runs. A linear readout fitted on
+              eight other runs estimates relative position from the three
+              signals. Its R² measures how well those estimates match the
+              centered particle positions. The readout never directs growth.
+            </p>
+            <p>
+              Shape IoU measures the overlap of the simulated and target
+              silhouettes after centering. At step 160 it averaged 88.34%,
+              compared with 51.87% for a uniform-growth control matched by
+              particle count.
+            </p>
+            <p>
+              At step 240 we removed tissue more than 0.2 units to the right of
+              the center. By step 512, the recovered region had 90.00% overlap
+              with the corresponding region of an uncut run in the same fixed
+              frame. When we also erased the signals at the cut, that overlap
+              fell to 21.10%.
+            </p>
+          </div>
+          <p class="note">
+            These measurements are specific to the lizard and the indicated
+            settings. The butterfly and tropical fish were also evaluated in
+            smaller trials. The other specimens are exploratory fits. Results
+            vary with the target, random seed, and size of the injury.
+          </p>
+          <div class="context">
+            <h3>Related work</h3>
+            <p>
+              Explore
+              <a href="https://distill.pub/2020/growing-ca/"
+                >Growing Neural Cellular Automata</a
+              >
+              for regeneration on a grid, and
+              <a href="https://selforg-npa.github.io/"
+                >Neural Particle Automata</a
+              >
+              for learned particle systems. We use the
+              <a
+                href="https://github.com/SelfOrg-NPA/SelfOrg-NPA.github.io/tree/79a8113e0f2d8df84ec57063ce9c0cf3b7791c99/growing_demo/target_images"
+                >NPA demo silhouettes</a
+              >
+              for fitting and evaluation. Our simulation uses an explicit
+              program for signaling and cell turnover.
+            </p>
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <div class="measure">
+        <a class="home" href="../"
+          ><img src="../assets/mark.png" alt="" width="42" height="42" />Garden
+          of Becoming</a
+        ><a href="#top"
+          >Back to top <svg class="icon"><use href="#forward" /></svg
+        ></a>
+      </div>
+    </footer>
+
+    <dialog id="library" aria-labelledby="libraryTitle">
+      <div class="dialog-pad">
+        <div class="sidehead">
+          <h2 id="libraryTitle">Specimens</h2>
+          <button data-close aria-label="Close gallery">
+            <svg class="icon"><use href="#cross" /></svg>
+          </button>
+        </div>
+        <p>
+          62 targets, some with identical outlines. Previews show simulated
+          growth at step 160. Fine details, separate pieces, and similar
+          outlines can be hard to distinguish.
+        </p>
+        <input
+          id="search"
+          type="search"
+          placeholder="Find a specimen"
+          aria-label="Find a specimen"
+        />
+        <div id="specimens"></div>
+      </div>
+    </dialog>
+    <dialog id="tree" aria-labelledby="treeTitle">
+      <div class="dialog-pad">
+        <div class="sidehead">
+          <h2 id="treeTitle">Cell lineage</h2>
+          <button data-close aria-label="Close lineage tree">
+            <svg class="icon"><use href="#cross" /></svg>
+          </button>
+        </div>
+        <div class="tree-layout">
+          <div class="tree-view">
+            <canvas
+              id="large"
+              aria-label="Select a branch in the whole tree or a node in the local family"
+            ></canvas>
+            <div class="tree-tools">
+              <button id="allTree" aria-pressed="true">Whole tree</button
+              ><button id="nearTree" aria-pressed="false">Family</button
+              ><button id="treeOut" aria-label="Zoom tree out">−</button
+              ><button id="treeIn" aria-label="Zoom tree in">+</button
+              ><button id="treeHome" aria-label="Reset tree view">
+                <svg class="icon"><use href="#expand" /></svg>
+              </button>
+            </div>
+          </div>
+          <div id="nodePanel">
+            <div class="key">
+              <span>Living</span><span>Lost</span><span>Cut</span>
+            </div>
+            <div class="detail" id="focusInfo"></div>
+            <div class="relatives" id="family"></div>
+            <div class="jump">
+              <button id="jump" class="small">Go to birth</button
+              ><button id="find" class="small">See in tissue</button>
+            </div>
+            <button id="saveTree" class="quiet">
+              <svg class="icon"><use href="#download" /></svg>Export lineage CSV
+            </button>
+            <p class="note">
+              Each fork marks a division. Lost cells died naturally. Cut cells
+              were removed by hand. The founder is at the center of the whole
+              tree. Select a node to trace its ancestors or highlight living
+              descendants. Drag to pan and scroll to zoom.
+            </p>
+          </div>
+        </div>
+      </div>
+    </dialog>
+  </body>
+</html>
