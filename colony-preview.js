@@ -1,8 +1,8 @@
 import { founderHold, stepTime } from "./morphogenesis/pace.js";
-import { drawPreview } from "./morphogenesis/render.js?v=7";
+import { drawPreview } from "./morphogenesis/render.js?v=8";
 
-const canvas = document.getElementById("butterfly");
-const button = document.getElementById("butterfly-toggle");
+const canvas = document.getElementById("colony-preview");
+const button = document.getElementById("growth-toggle");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const frames = [];
 const end = 320;
@@ -31,7 +31,7 @@ function buffer() {
   if (!worker) {
     try {
       worker = new Worker(
-        new URL("./morphogenesis/v1/preview.js", import.meta.url),
+        new URL("./morphogenesis/v1/preview.js?v=2", import.meta.url),
         { type: "module" },
       );
     } catch {
@@ -89,7 +89,7 @@ function tick(now) {
     else drawPreview(canvas, frames[step]);
   } else {
     if (elapsed < 90) drawPreview(canvas, frames[end]);
-    // Let the fully formed wings rest, then fade gently back to the seed.
+    // Let the mature colony rest, then fade gently back to the seed.
     if (elapsed > 3650)
       canvas.style.opacity = Math.max(0, (4150 - elapsed) / 500);
     if (elapsed >= 4150) {
@@ -118,7 +118,7 @@ function control() {
   button.classList.toggle("stopped", paused);
   button.setAttribute(
     "aria-label",
-    (paused ? "Play" : "Pause") + " butterfly growth",
+    (paused ? "Play" : "Pause") + " lizard growth",
   );
   button.querySelector("use").setAttribute("href", paused ? "#play" : "#pause");
 }

@@ -225,7 +225,7 @@ function probe(bank) {
       ],
       [
         "How do signals steer motion?",
-        "The arrow shows the target drive from the fitted butterfly response. The cell approaches this drive gradually while pressure also moves it.",
+        "The arrow shows the target drive from the fitted lizard response. The cell approaches this drive gradually while pressure also moves it.",
         "h′ → 4 × 4 spline neighborhood → F",
         "F(h′) = " + pair(F),
       ],
@@ -392,7 +392,7 @@ export function initGuide(items, thumbs, bank, play) {
   });
   $("trialCut").onclick = () => play(0, 0, true);
   $("trialOff").onclick = () => play(0, 5, true);
-  fetch("data/effects.bin")
+  fetch(new URL("./data/effects.bin", import.meta.url))
     .then((r) => r.arrayBuffer())
     .then(readGallery)
     .then((pics) => {

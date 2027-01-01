@@ -1,6 +1,10 @@
 const $ = (id) => document.getElementById(id),
   all = (s) => Array.from(document.querySelectorAll(s));
-const canvas = $("body"),
+const controls = () =>
+  document.querySelectorAll(
+    "#volume button, #volume input, #volume select, #color-study button",
+  );
+const canvas = $("v-body"),
   ctx = canvas.getContext("2d");
 const asset = (path) => new URL(path, import.meta.url);
 async function read(path) {
@@ -25,6 +29,7 @@ let preferredColor = "original";
 function linkToView() {
   if (location.protocol === "file:") return;
   const url = new URL(location.href);
+  url.hash = "volume";
   url.searchParams.set("scene", key);
   url.searchParams.set("color", colorMode());
   if (isLocal() && !$("exchange").checked) url.searchParams.set("mix", "off");
@@ -109,7 +114,7 @@ function lock(text = "") {
   busy = !!text;
   $("wait").hidden = !busy;
   $("wait").textContent = text;
-  for (const b of all("button,input,select")) b.disabled = busy;
+  for (const b of controls()) b.disabled = busy;
   if (!busy) refresh();
 }
 function refresh() {
@@ -247,7 +252,7 @@ function colorGraph(g, r, w, h, k, X, Y) {
     r.fillStyle = colors[a];
     r.fill();
   }
-  $("name").textContent = focus
+  $("v-name").textContent = focus
     ? "Cell #" + focus
     : rgb
       ? "Mean pigment RGB"
@@ -266,10 +271,10 @@ function colorGraph(g, r, w, h, k, X, Y) {
     (branch
       ? "Early steps are expanded."
       : "Select a cell to follow its pigment.");
-  g.setAttribute("aria-label", $("name").textContent + " through time");
+  g.setAttribute("aria-label", $("v-name").textContent + " through time");
 }
 function graph() {
-  const g = $("trace"),
+  const g = $("v-trace"),
     r = g.getContext("2d"),
     w = g.width,
     h = g.height,
@@ -322,7 +327,7 @@ function graph() {
     r.fillStyle = "#f5fcff";
     r.fill();
   }
-  $("name").textContent = focus ? "Cell #" + focus : "Mean surface activity";
+  $("v-name").textContent = focus ? "Cell #" + focus : "Mean surface activity";
   $("current").value = Number.isFinite(trace[k])
     ? trace[k].toFixed(2)
     : "Absent";
@@ -409,7 +414,7 @@ function setView(id) {
   draw();
 }
 function fit() {
-  for (const c of [canvas, $("trace")]) {
+  for (const c of [canvas, $("v-trace")]) {
     const d = Math.min(c === canvas ? 1.5 : 2, devicePixelRatio || 1);
     const w = Math.round(c.clientWidth * d),
       h = Math.round(c.clientHeight * d);
@@ -590,14 +595,14 @@ function draw() {
     ring(
       hover[0],
       hover[1],
-      (viewScale() * $("radius").value) / 100,
+      (viewScale() * $("v-radius").value) / 100,
       "#ffabb9",
       2,
     );
   $("count").innerHTML = fmt(n) + (n === 1 ? " cell" : " cells") + label;
-  $("step").value = "Step " + step();
-  $("play").textContent = playing ? "Pause" : at() === 96 ? "Replay" : "Play";
-  $("hint").textContent = brush
+  $("v-step").value = "Step " + step();
+  $("v-play").textContent = playing ? "Pause" : at() === 96 ? "Replay" : "Play";
+  $("v-hint").textContent = brush
     ? "Drag to remove cells through the full depth"
     : branch
       ? 2 * at() + (bleaching ? " steps after bleach" : " steps after cut")
@@ -609,7 +614,7 @@ function draw() {
 function pause() {
   opening = false;
   playing = false;
-  $("play").textContent = at() === 96 ? "Replay" : "Play";
+  $("v-play").textContent = at() === 96 ? "Replay" : "Play";
 }
 function rotate(on) {
   rotating = on;
@@ -617,12 +622,12 @@ function rotate(on) {
   if (on) schedule();
 }
 function schedule() {
-  if (!request && (playing || rotating) && !document.hidden)
+  if (!request && visible && (playing || rotating) && !document.hidden)
     request = requestAnimationFrame(tick);
 }
 function tick(t) {
   request = 0;
-  if (busy) return;
+  if (busy || !visible) return;
   if (rotating && !drag) angle += Math.min(90, t - prev) * 0.00054;
   prev = t;
   if (playing) {
@@ -647,6 +652,7 @@ function play() {
   if (at() === 96) $("timeline").value = 0;
   tool(false);
   playing = true;
+  hiddenAt = visible && !document.hidden ? 0 : performance.now();
   drawn = -1;
   start =
     performance.now() +
@@ -814,7 +820,7 @@ $("seed").onclick = () => {
   $("timeline").value = 0;
   play();
 };
-$("play").onclick = play;
+$("v-play").onclick = play;
 $("timeline").oninput = () => {
   const k = at();
   pause();
@@ -899,7 +905,7 @@ function point(e) {
 function mark(e, select) {
   hover = point(e);
   if (select) {
-    const r = (viewScale() * $("radius").value) / 100;
+    const r = (viewScale() * $("v-radius").value) / 100;
     for (const [x, y, D, d, i] of points)
       if (Math.hypot(x - hover[0], y - hover[1]) <= r) mask[i] = 1;
     refresh();
@@ -965,23 +971,25 @@ canvas.onkeydown = (e) => {
   }
 };
 let hiddenAt = 0;
-document.addEventListener("visibilitychange", () => {
-  if (document.hidden) {
-    hiddenAt = performance.now();
+function syncVisibility() {
+  if (document.hidden || !visible) {
+    if (!hiddenAt) hiddenAt = performance.now();
     cancelAnimationFrame(request);
     request = 0;
-  } else {
-    if (playing && hiddenAt) start += performance.now() - hiddenAt;
-    hiddenAt = 0;
-    schedule();
+    return;
   }
-});
+  if (playing && hiddenAt) start += performance.now() - hiddenAt;
+  hiddenAt = 0;
+  if (opening && !busy) play();
+  schedule();
+}
+document.addEventListener("visibilitychange", syncVisibility);
 const observer = new ResizeObserver(() => {
   fit();
   draw();
 });
 observer.observe(canvas);
-observer.observe($("trace"));
+observer.observe($("v-trace"));
 fit();
 function failed(error) {
   console.error(error);
@@ -989,7 +997,7 @@ function failed(error) {
 }
 for (const b of all("[data-color]")) {
   b.onclick = () => {
-    $("experiment").scrollIntoView({ block: "start", behavior: "instant" });
+    $("volume").scrollIntoView({ block: "start", behavior: "instant" });
     preferredColor = b.dataset.color;
     $("color").value = preferredColor;
     $("exchange").checked = true;
@@ -1003,17 +1011,17 @@ for (const b of all("[data-color]")) {
 }
 $("replayCavity").onclick = () => {
   preferredColor = "state";
-  $("experiment").scrollIntoView({ block: "start", behavior: "instant" });
+  $("volume").scrollIntoView({ block: "start", behavior: "instant" });
   requestCavity = true;
   startScene("bunny");
 };
 new IntersectionObserver(
   ([e]) => {
     visible = e.isIntersecting && e.intersectionRatio >= 0.4;
-    if (visible && opening && !busy) play();
+    syncVisibility();
   },
   { threshold: [0, 0.4] },
-).observe($("stage"));
+).observe($("v-stage"));
 async function bootstrap() {
   const [module, list] = await Promise.all([
     read("splat.wasm?v=12"),

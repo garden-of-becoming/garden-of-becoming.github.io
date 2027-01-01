@@ -6,17 +6,21 @@ Where simple rules grow into complex worlds.
 
 This repository hosts the public website of Garden of Becoming. The page renders three interactive studies on a Canvas in your browser. The simulation code has no runtime dependencies, analytics, or remote data feeds.
 
-## Programmatic Morphogenesis · V1.1
+## Programmatic Morphogenesis
 
-[Grow a three-dimensional colony](https://garden-of-becoming.github.io/morphogenesis/) in the current experiment. Each scene loads its own fitted response. The equal-count view draws one Gaussian per simulated cell. Cell state shows local surface activity. Use the brush to remove cells, then compare the same injury with adaptive states, frozen states or budding disabled. The 2D study and its lineage viewer remain at the stable V1 link below.
+### 2D growth and lineage (V1)
+
+[Grow a colony](https://garden-of-becoming.github.io/morphogenesis/) or [explore its local rules](https://garden-of-becoming.github.io/morphogenesis/#model). Drag a cell and compare contact weights, pressure and signal exchange. The interactive study covers 62 image targets and six analytical outlines. Each target has its own motion coefficients. The latter six use only the autonomous spot rule for color.
+
+The home page and the study start with the same lizard simulation, seed 3100. Growth pauses at step 320 in the study. Cut the tissue to see surviving parents bud into gaps. The lineage CSV distinguishes budding from ordinary division. The site loads V1 parameters on demand from `morphogenesis/v1/data/rules`. The gallery and intervention thumbnails are point samples for display only.
+
+The default view blends the actual 24-bit cell colors with a density-normalized Gaussian kernel. Choose Particles to see individual cells. Trails and Divisions are independent overlays, both off initially. Changing the display leaves the simulation untouched. The old /morphogenesis/v1/ link forwards to this page and preserves section links.
+
+### 3D growth and repair (V1.1)
+
+[Grow a three-dimensional colony](https://garden-of-becoming.github.io/morphogenesis/#volume) further down the same page. Each scene loads its own fitted response. The equal-count view draws one Gaussian per simulated cell. Cell state shows local surface activity. Use the brush to remove cells, then compare the same injury with adaptive states, frozen states or budding disabled.
 
 Compare [Local RGB](https://garden-of-becoming.github.io/morphogenesis/?scene=lego&color=local) with [self-organized spots](https://garden-of-becoming.github.io/morphogenesis/?scene=bunny&color=spots). The first uses three local signals and a fitted response. The second has no spatial pigment target. Pigment exchange toggles between two trajectories from the same founder. Bleach all clears the pigment variables in intact tissue at step 384. The appearance does not feed back into motion or budding. Match optics keeps original Gaussian sizes, rotations and opacity. Turn it off to also derive those parameters from live tissue.
-
-## Programmatic Morphogenesis · V1
-
-[Grow a colony](https://garden-of-becoming.github.io/morphogenesis/v1/) or [explore its local rules](https://garden-of-becoming.github.io/morphogenesis/v1/#model). Drag a cell and compare contact weights, pressure and signal exchange. The interactive study covers 62 image targets and six analytical outlines. Each target has its own motion coefficients. The latter six use only the autonomous spot rule for color.
-
-The home page and the study start with the same butterfly simulation, seed 3100. Growth pauses at step 320 in the study. Cut the tissue to see surviving parents bud into gaps. The lineage CSV distinguishes budding from ordinary division. The site loads V1 parameters on demand from `morphogenesis/v1/data/rules`. The gallery and intervention thumbnails are point samples for display only.
 
 ## Programmatic Morphogenesis · V5 archive
 
@@ -48,4 +52,4 @@ The site includes the Latin web fonts Cormorant Garamond and Manrope from Google
 
 ## Checking the genealogy
 
-Run `npm test` with Node.js 20 or newer. The checks grow all 62 specimens, then exercise excision, rewinding, branching, parent links, and CSV counts on the lizard, butterfly, and fish. To check only the lizard, run `node tests/lineage.mjs 0`.
+Run `npm test` with Node.js 20 or newer to check the unified page, 2D rendering and the 3D pigment controls. The archive checks grow all 62 specimens, then exercise excision, rewinding, branching, parent links, and CSV counts on the lizard, butterfly, and fish. To check only the lizard, run `node tests/lineage.mjs 0`.

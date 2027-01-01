@@ -1,7 +1,7 @@
 import { founderHold, stepTime } from "./pace.js";
 import { Colony } from "./colony.js?v=5";
 import { Lineage, status, point } from "./tree.js?v=7";
-import { TissueView, localDiagram, drawDivision } from "./render.js?v=7";
+import { TissueView, localDiagram, drawDivision } from "./render.js?v=8";
 import { readGallery, thumbnail, comparisons, readCell } from "./figures.js";
 
 const $ = (id) => document.getElementById(id),
@@ -16,7 +16,7 @@ const normalTip = "Select a cell to replay its birth.";
 let colony,
   items,
   bleaching = false,
-  trails = true,
+  trails = !v1,
   thumbs,
   step = 0,
   limit = 512,
@@ -206,7 +206,8 @@ function refresh(phase = 1) {
           : "Replay birth";
   show(
     "splitKey",
-    !cutting &&
+    tissue.showDivisions &&
+      !cutting &&
       (playing || f.births > 0) &&
       (playing ||
         f.n <= 20 ||
@@ -295,7 +296,12 @@ function refresh(phase = 1) {
           parent.end +
           ".",
       );
-    } else if (f.n <= 20 && f.births && selected === 1) {
+    } else if (
+      tissue.showDivisions &&
+      f.n <= 20 &&
+      f.births &&
+      selected === 1
+    ) {
       const parent = colony.nodes[colony.nodes[f.total].parent];
       hint(
         "Cell #" +
@@ -742,6 +748,23 @@ function actions() {
   $("playPause").onclick = pauseOrRun;
   $("restartSim").onclick = () => init(colony.index, true);
   $("scenario").onchange = () => init(colony.index, true);
+  if (v1) {
+    tissue.gaussian = true;
+    tissue.showDivisions = false;
+    for (const choice of ["gaussian", "particles"]) {
+      $(choice).onclick = () => {
+        tissue.gaussian = choice === "gaussian";
+        toggle("gaussian", tissue.gaussian);
+        toggle("particles", !tissue.gaussian);
+        tissue.render();
+      };
+    }
+    $("divisions").onclick = () => {
+      tissue.showDivisions = !tissue.showDivisions;
+      toggle("divisions", tissue.showDivisions);
+      refresh();
+    };
+  }
   $("trails").onclick = () => {
     trails = !trails;
     toggle("trails", trails);
@@ -879,12 +902,14 @@ function actions() {
   document.addEventListener("keydown", (e) => {
     if (
       e.key === "Escape" &&
+      visible &&
       cutting &&
       !document.querySelector("dialog[open]")
     )
       setTool(false);
     if (
       e.code === "Space" &&
+      visible &&
       e.target === document.body &&
       !document.querySelector("dialog[open]")
     ) {
@@ -942,7 +967,7 @@ async function load(url) {
   return r;
 }
 async function boot() {
-  const defaultId = "butterfly";
+  const defaultId = v1 ? "lizard" : "butterfly";
   const [specs, binary, laws, pics, initial] = await Promise.all(
     [
       "specimens.json",
@@ -961,7 +986,7 @@ async function boot() {
   colony = new Engine(await binary.arrayBuffer(), await laws.arrayBuffer());
   gallery();
   if (v1) {
-    const { initGuide } = await import("./v1/guide.js");
+    const { initGuide } = await import("./v1/guide.js?v=2");
     initGuide(
       items,
       thumbs,

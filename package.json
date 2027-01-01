@@ -2,6 +2,6 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node tests/lineage.mjs"
+    "test": "node tests/study.mjs && node tests/volume.mjs && node tests/lineage.mjs"
   }
 }

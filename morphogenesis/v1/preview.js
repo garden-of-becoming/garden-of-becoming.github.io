@@ -7,10 +7,10 @@ async function load(file) {
 }
 
 const ready = Promise.all(
-  ["v1.wasm", "settings.bin", "rules/butterfly.bin"].map(load),
+  ["v1.wasm", "settings.bin", "rules/lizard.bin"].map(load),
 ).then(([module, settings, rule]) => {
   const colony = new Tissue(module, settings);
-  colony.init(1, rule);
+  colony.init(0, rule);
   return colony;
 });
 

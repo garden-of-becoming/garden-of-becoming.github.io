@@ -1,3 +1,4 @@
+import { paintTissue } from "./v1/pigment.js";
 import { size, point, bindDrag, lineageTint } from "./tree.js";
 const tau = 2 * Math.PI;
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -46,10 +47,20 @@ function color(a, i, mode, clone, pulse) {
       ")"
     );
   }
-  // A 12-bit sprite cache, with a finer readout in the cell inspector.
+  // Only the fallback sprites use the small, bounded color cache.
   const rgb = a[i * 6 + 5];
   const key = ((rgb >> 12) & 3840) | ((rgb >> 8) & 240) | ((rgb >> 4) & 15);
   return "#" + key.toString(16).padStart(3, "0");
+}
+// Auxiliary state maps use a small number of CSS colors. Let Canvas
+// canonicalize their rgb/hsl syntax once per distinct value.
+const mappedColors = new Map();
+function packedColor(c, hue) {
+  if (!mappedColors.has(hue)) {
+    c.fillStyle = hue;
+    mappedColors.set(hue, parseInt(c.fillStyle.slice(1), 16));
+  }
+  return mappedColors.get(hue);
 }
 function cell(hue) {
   if (sprites.has(hue)) return sprites.get(hue);
@@ -86,10 +97,21 @@ function inPolygon([x, y], path) {
   }
   return hit;
 }
+// Pigment cells share one translucent lighting layer. Retain the exact
+// 24-bit base color without caching thousands of nearly identical sprites.
+function pigmentCell(c, x, y, r, rgb) {
+  c.fillStyle = "#" + rgb.toString(16).padStart(6, "0");
+  c.beginPath();
+  c.arc(x, y, (r * 20) / 22, 0, tau);
+  c.fill();
+  c.drawImage(cell("transparent"), x - r, y - r, 2 * r, 2 * r);
+}
 export class TissueView {
   constructor(canvas, ui) {
     this.c = canvas;
     this.ui = ui;
+    this.gaussian = false;
+    this.showDivisions = true;
     this.radius = 0.13;
     this.kind = "pen";
     this.layers = [];
@@ -392,35 +414,74 @@ export class TissueView {
     );
     const showFamily = id !== 1 && !this.ui.cutting();
     const shade = showFamily && this.census.live[id] > 0;
-    for (let i = 0; i < f.n; i++) {
-      const [x, y] = this.pos(i);
-      if (x < -R || y < -R || x > w + R || y > h + R) continue;
-      const key = f.ids[i],
-        highlight = this.census.family[key];
-      const marked = this.marked.has(i) || this.partial?.has(i);
-      if (key === id && showFamily) selected = [x, y];
-      c.globalAlpha =
-        shade && !highlight
-          ? 0.28
-          : this.trailsOn && !marked && !showFamily && !this.ui.cutting()
-            ? 0.96
-            : 1;
-      const hue = marked
-        ? this.bleach
-          ? "#e9ebff"
-          : "#ff836e"
-        : shade && highlight
-          ? "#ffda92"
-          : color(data, i, this.mode, nodes[key].clone, f.pulse);
-      const born = nodes[key].born === f.t && f.t > 0;
-      const r = born ? R * (1 - 0.21 * Math.sin(Math.PI * this.amount)) : R;
-      if (born && this.amount < 1 && f.origin[i - 1] === f.origin[i])
-        c.globalAlpha *= clamp(this.amount * 4);
-      c.drawImage(cell(hue), x - r, y - r, 2 * r, 2 * r);
-    }
+    const pigment = f.v1 && this.mode === "pigment";
+    const smooth = this.gaussian;
+    if (smooth) {
+      const plain =
+        pigment && !shade && !this.marked.size && !this.partial?.size;
+      paintTissue(
+        c,
+        f,
+        this.previous,
+        this.amount,
+        cx,
+        cy,
+        sc,
+        plain
+          ? null
+          : (i) => {
+              if (this.marked.has(i) || this.partial?.has(i)) return 0xff836e;
+              const key = f.ids[i];
+              const rgb = pigment
+                ? data[i * 6 + 5]
+                : packedColor(
+                    c,
+                    color(data, i, this.mode, nodes[key].clone, f.pulse),
+                  );
+              if (!shade) return rgb;
+              return this.census.family[key]
+                ? 0xffda92
+                : (rgb & 0xfcfcfc) >>> 2;
+            },
+      );
+      if (showFamily) {
+        const i = f.ids.indexOf(id);
+        if (i >= 0) selected = this.pos(i);
+      }
+    } else
+      for (let i = 0; i < f.n; i++) {
+        const [x, y] = this.pos(i);
+        if (x < -R || y < -R || x > w + R || y > h + R) continue;
+        const key = f.ids[i],
+          highlight = this.census.family[key];
+        const marked = this.marked.has(i) || this.partial?.has(i);
+        if (key === id && showFamily) selected = [x, y];
+        c.globalAlpha =
+          shade && !highlight
+            ? 0.28
+            : this.trailsOn && !marked && !showFamily && !this.ui.cutting()
+              ? 0.96
+              : 1;
+        const hue = marked
+          ? this.bleach
+            ? "#e9ebff"
+            : "#ff836e"
+          : shade && highlight
+            ? "#ffda92"
+            : pigment
+              ? null
+              : color(data, i, this.mode, nodes[key].clone, f.pulse);
+        const born = nodes[key].born === f.t && f.t > 0;
+        const r = born ? R * (1 - 0.21 * Math.sin(Math.PI * this.amount)) : R;
+        if (born && this.amount < 1 && f.origin[i - 1] === f.origin[i])
+          c.globalAlpha *= clamp(this.amount * 4);
+        if (pigment && !marked && !(shade && highlight))
+          pigmentCell(c, x, y, r, data[i * 6 + 5]);
+        else c.drawImage(cell(hue), x - r, y - r, 2 * r, 2 * r);
+      }
     c.globalAlpha = 1;
     if (this.trailsOn && !this.ui.cutting()) this.trails(c);
-    this.divisions(c, R);
+    if (this.showDivisions) this.divisions(c, R);
     if (selected) {
       c.strokeStyle = "#ffe3ad";
       c.lineWidth = 1.5;
@@ -657,7 +718,7 @@ export function drawPreview(canvas, from, to = from, amount = 0) {
   const side = canvas.width;
   const c = canvas.getContext("2d");
   const t = from.t + amount;
-  // A smooth camera path around the butterfly's expanding wings.
+  // Keep the preview camera synchronized with the interactive colony.
   const span = from.v1
     ? from.span * (1 - amount) + to.span * amount
     : t < 60
@@ -669,6 +730,10 @@ export function drawPreview(canvas, from, to = from, amount = 0) {
   const R = (from.radius ?? 0.0136) * scale;
   const u = amount * amount * (3 - 2 * amount);
   c.clearRect(0, 0, side, side);
+  if (from.v1) {
+    paintTissue(c, to, from === to ? null : from, u, side / 2, side / 2, scale);
+    return;
+  }
   for (let i = 0; i < to.n; i++) {
     const j = 6 * i,
       k = from === to ? j : 6 * to.origin[i];
@@ -683,6 +748,6 @@ export function drawPreview(canvas, from, to = from, amount = 0) {
         : color(to.values, i, "pigment");
     if (sister) c.globalAlpha = Math.min(1, u * 3);
     c.drawImage(cell(hue), x - r, y - r, 2 * r, 2 * r);
-    if (sister) c.globalAlpha = 1;
+    c.globalAlpha = 1;
   }
 }

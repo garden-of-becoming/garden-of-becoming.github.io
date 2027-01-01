@@ -40,10 +40,10 @@
       type="font/woff2"
       crossorigin
     />
-    <link rel="stylesheet" href="site.css?v=6" />
+    <link rel="stylesheet" href="site.css?v=7" />
     <script defer src="systems.js"></script>
     <script defer src="garden.js?v=6"></script>
-    <script type="module" src="butterfly.js?v=7"></script>
+    <script type="module" src="colony-preview.js?v=1"></script>
   </head>
   <body class="garden">
     <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
@@ -233,23 +233,24 @@
               <div>
                 <h3>Programmatic <em>Morphogenesis</em></h3>
                 <p>
-                  Grow a colony in 2D or 3D, cut it and follow the cells that repair it.
+                  Grow a colony in 2D or 3D, cut it and follow the cells that
+                  repair it.
                 </p>
                 <span class="text-link"
                   >Open the experiment
                   <svg class="icon"><use href="#arrow" /></svg
                 ></span>
               </div>
-              <span class="butterfly">
+              <span class="colony-preview">
                 <img
                   loading="lazy"
-                  src="morphogenesis/v1/specimen.png"
-                  alt="A butterfly grown from a single simulated cell"
+                  src="morphogenesis/v1/specimen.png?v=2"
+                  alt="A lizard grown from a single simulated cell"
                   width="720"
                   height="720"
                 />
                 <canvas
-                  id="butterfly"
+                  id="colony-preview"
                   width="720"
                   height="720"
                   aria-hidden="true"
@@ -258,9 +259,9 @@
             </a>
             <button
               class="circle"
-              id="butterfly-toggle"
+              id="growth-toggle"
               hidden
-              aria-label="Pause butterfly growth"
+              aria-label="Pause lizard growth"
             >
               <svg class="icon" aria-hidden="true"><use href="#pause" /></svg>
             </button>

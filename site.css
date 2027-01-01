@@ -1136,22 +1136,22 @@ input {
 .feature {
   position: relative;
 }
-.butterfly {
+.colony-preview {
   display: grid;
   aspect-ratio: 1;
   position: relative;
 }
-.butterfly img,
-#butterfly {
+.colony-preview img,
+#colony-preview {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
 }
-.butterfly.ready img {
+.colony-preview.ready img {
   visibility: hidden;
 }
-#butterfly-toggle {
+#growth-toggle {
   position: absolute;
   bottom: 8px;
   right: 0;
@@ -1159,15 +1159,15 @@ input {
   width: 34px;
   height: 34px;
 }
-#butterfly-toggle[hidden] {
+#growth-toggle[hidden] {
   display: none;
 }
-#butterfly-toggle .icon {
+#growth-toggle .icon {
   width: 15px;
   height: 15px;
 }
 @media (hover: hover) {
-  .feature:not(:hover) #butterfly-toggle:not(:focus-visible):not(.stopped) {
+  .feature:not(:hover) #growth-toggle:not(:focus-visible):not(.stopped) {
     opacity: 0;
   }
 }
@@ -1188,14 +1188,14 @@ input {
 .featured h3 em {
   display: block;
 }
-.butterfly {
+.colony-preview {
   justify-self: center;
   width: min(98%, 440px);
   height: auto;
   transition: transform 0.5s;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .featured:hover .butterfly {
+  .featured:hover .colony-preview {
     transform: scale(1.04);
   }
 }
@@ -1210,7 +1210,7 @@ input {
     grid-template-columns: 1fr;
     gap: 28px;
   }
-  .butterfly {
+  .colony-preview {
     width: min(85%, 310px);
   }
   nav.open {
