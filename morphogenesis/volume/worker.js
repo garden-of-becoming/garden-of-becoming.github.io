@@ -1,10 +1,11 @@
-// Keep the growth engine isolated: it receives only spline weights and edits.
+// Changes to pigment and exchange leave movement, division and repair unchanged.
+// The two matched color trajectories share the same particle records.
 let api, offset;
 self.onmessage = async ({ data }) => {
   try {
     if (!api) {
       const { instance } = await WebAssembly.instantiate(
-        await fetch(new URL("growth.wasm", import.meta.url)).then((r) =>
+        await fetch(new URL("growth.wasm?v=12", import.meta.url)).then((r) =>
           r.arrayBuffer(),
         ),
         {
@@ -21,12 +22,20 @@ self.onmessage = async ({ data }) => {
     const growing = !!data.bank;
     if (growing) {
       new Uint8Array(api.memory.buffer, api.coefficients()).set(data.bank);
-      api.develop(25001);
+      if (data.rule.length) {
+        if (data.rule.length !== 16000) throw Error("Invalid pigment rule");
+        new Uint8Array(api.memory.buffer, api.decoder(), 16000).set(data.rule);
+      }
+      if (api.develop(25001, Number(data.rule.length > 0)))
+        throw Error("Invalid scene");
     } else {
       new Uint8Array(api.memory.buffer, api.excision(), data.mask.length).set(
         data.mask,
       );
-      if (api.intervene(+(data.arm >= 0), Math.max(0, data.arm)) !== 0)
+      if (
+        api.intervene(+(data.arm >= 0), Math.max(0, data.arm), +data.bleach) !==
+        0
+      )
         throw Error("Population limit reached. Mark a smaller cut.");
     }
     const stats = new Int32Array(
@@ -46,7 +55,8 @@ self.onmessage = async ({ data }) => {
       for (let j = 0; j < f.length; j += 13)
         for (let a = 0; a < 3; a++) offset[a] += f[j + a] / (f.length / 13);
     }
-    const frames = [];
+    const frames = [],
+      colors = [];
     for (let k = 0; k <= 96; k++) {
       const f = read(k).slice();
       for (let j = 0; j < f.length; j += 13) {
@@ -54,10 +64,16 @@ self.onmessage = async ({ data }) => {
         if (growing && k === 96) f[j + 8] = 1 + j / 13;
       }
       frames.push(f);
+      const c = new Uint8Array(
+        api.memory.buffer,
+        api.pigments() + k * 8 * (growing ? 4096 : 8300),
+        (8 * f.length) / 13,
+      );
+      colors.push(c.slice());
     }
     self.postMessage(
-      { frames, growing },
-      frames.map((f) => f.buffer),
+      { frames, colors, growing, bleach: data.bleach },
+      [...frames, ...colors].map((f) => f.buffer),
     );
   } catch (e) {
     self.postMessage({ error: e.message });

@@ -8,13 +8,21 @@ async function read(path) {
   if (!r.ok) throw new Error("Unable to load " + path);
   return new Uint8Array(await r.arrayBuffer());
 }
-const worker = new Worker(asset("worker.js?v=11"), { type: "module" });
+const worker = new Worker(asset("worker.js?v=12"), { type: "module" });
 let api,
   models,
   opening = false,
   visible = false,
   requestCavity = false;
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const pigments = new WeakMap();
+let bleaching = false;
+const fitOptics = () =>
+  colorMode() === "original" ||
+  (isLocal() && key !== "bunny" && $("match").checked);
+const colorMode = () => $("color").value;
+const isLocal = () => ["local", "spots"].includes(colorMode());
+const channel = () => ($("exchange").checked ? 0 : 4);
 const shapes = {
   lego: {
     Bucket: (x, y, z) => y < -0.53 && z > 0.0,
@@ -110,15 +118,36 @@ function refresh() {
     b.disabled = busy;
   }
   for (const b of all("#scenes button")) press(b, b.dataset.key === key);
-  $("state").disabled = busy || key === "bunny";
+  $("pigmentControls").hidden = !isLocal();
+  $("matchLabel").hidden = key === "bunny" || mode === "cells";
+  $("readout").hidden = isLocal();
+  $("displayHint").textContent =
+    colorMode() === "state"
+      ? "Teal · surface   /   Gold · interior"
+      : mode === "cells"
+        ? "Average color near each particle"
+        : "One Gaussian per cell · fitted appearance";
+  $("tryColor").textContent =
+    key === "bunny" ? "Try spots ↗" : "Try local color ↗";
+  $("arm").disabled = busy || bleaching;
+  if (bleaching)
+    $("msg").textContent =
+      "Pigments cleared in the uncut tissue. Choose a cut to start a new run.";
   $("width").disabled = busy || mode === "cells";
   $("factor").value = (+$("width").value / 100).toFixed(2) + "×";
   $("export").disabled = busy || mode === "cells";
-  $("note").textContent = $("state").checked
-    ? "Teal indicates surface activity and gold indicates interior state. Color reports the simulation."
-    : mode === "single"
-      ? "Each Gaussian moves with one cell. Its color, shape and opacity were fitted from 38 views. Switch on Cell state to see differentiation."
-      : "Each cell carries a local average of the original scene colors. The appearance layer does not affect motion, division or repair.";
+  $("note").textContent = {
+    spots:
+      "The teal and gold pattern forms from contacts alone. Switch exchange off to compare. Bleach all resets color on the intact colony at step 384.",
+    local:
+      "Three local signals drive a fitted pigment rule. Disable exchange for a matched control. Bleach all resets color on the intact colony at step 384.",
+    state:
+      "Teal indicates high surface activity, gold indicates low activity. A new edge can induce a temporary surface.",
+    original:
+      mode === "single"
+        ? "The original fit uses 38 views. Select Local RGB to test a contact-driven color rule or Self-organized spots to grow a pattern without a color target."
+        : "Each particle uses an average of nearby reference colors.",
+  }[colorMode()];
 }
 function camera() {
   [angle, tilt, zoom, cy] = models[key].view;
@@ -144,6 +173,89 @@ function selectCell(id, example = false) {
     return id ? NaN : s / (f.length / 13);
   });
 }
+// Colors are packed separately. A matched exchange-off trajectory is
+// available at the same cell index in every frame, including after injury.
+let seriesKey = "",
+  series;
+function colorGraph(g, r, w, h, k, X, Y) {
+  const rgb = colorMode() === "local",
+    source = channel();
+  const cacheKey = [colorMode(), source, focus].join("/");
+  if (seriesKey !== cacheKey || series.frames !== frames) {
+    const cols = rgb ? [0, 1, 2] : [3];
+    const curves = cols.map((ch) =>
+      frames.map((f) => {
+        const colors = pigments.get(f);
+        let sum = 0,
+          sq = 0;
+        for (let j = 0; j < f.length / 13; j++) {
+          const value = colors[8 * j + source + ch] / 255;
+          if (focus && f[j * 13 + 8] === focus) return value;
+          sum += value;
+          sq += value * value;
+        }
+        const n = f.length / 13,
+          m = sum / n;
+        return focus ? NaN : rgb ? m : Math.sqrt(Math.max(0, sq / n - m * m));
+      }),
+    );
+    series = { frames, curves };
+    seriesKey = cacheKey;
+  }
+  const traces = series.curves,
+    colors = rgb ? ["#ff857d", "#82e8ad", "#7bb6ff"] : ["#ffd47b"];
+  const y = (v) => Y(rgb || focus ? v : 2 * v);
+  for (let a = 0; a < traces.length; a++) {
+    r.lineWidth = (1.65 * w) / g.clientWidth;
+    r.strokeStyle = colors[a];
+    r.beginPath();
+    let started = false;
+    traces[a].forEach((v, i) => {
+      if (!Number.isFinite(v)) {
+        started = false;
+        return;
+      }
+      if (started) r.lineTo(X(i), y(v));
+      else r.moveTo(X(i), y(v));
+      started = true;
+    });
+    r.stroke();
+  }
+  r.beginPath();
+  r.strokeStyle = "#e3eef7";
+  r.lineWidth = 1;
+  r.moveTo(X(k), 0);
+  r.lineTo(X(k), h);
+  r.stroke();
+  for (let a = 0; a < traces.length; a++) {
+    const val = traces[a][k];
+    if (!Number.isFinite(val)) continue;
+    r.beginPath();
+    r.arc(X(k), y(val), Math.min(5, (3 * w) / g.clientWidth), 0, 2 * Math.PI);
+    r.fillStyle = colors[a];
+    r.fill();
+  }
+  $("name").textContent = focus
+    ? "Cell #" + focus
+    : rgb
+      ? "Mean pigment RGB"
+      : "Pigment contrast";
+  $("current").value = !Number.isFinite(traces[0][k])
+    ? "Absent"
+    : rgb
+      ? traces.map((tr) => Math.round(255 * tr[k])).join(" · ")
+      : traces[0][k].toFixed(3);
+  $("caption").textContent =
+    (rgb
+      ? "Red, green and blue, before lighting. "
+      : focus
+        ? "Gold fraction in this cell. "
+        : "Dye variation across cells, from 0 to 0.5. ") +
+    (branch
+      ? "Early steps are expanded."
+      : "Select a cell to follow its pigment.");
+  g.setAttribute("aria-label", $("name").textContent + " through time");
+}
 function graph() {
   const g = $("trace"),
     r = g.getContext("2d"),
@@ -161,6 +273,8 @@ function graph() {
     r.lineTo(w, Y(a));
     r.stroke();
   }
+  if (isLocal()) return colorGraph(g, r, w, h, k, X, Y);
+  g.setAttribute("aria-label", "Surface activity over time");
   const grd = r.createLinearGradient(0, 0, 0, h);
   grd.addColorStop(0, "#8feada");
   grd.addColorStop(1, "#ffb673");
@@ -216,12 +330,17 @@ async function startScene(name) {
     prepared = null;
     $("arm").value = "0";
     mode = "single";
-    $("state").checked = name === "bunny";
+    for (const opt of $("color").options)
+      opt.disabled =
+        name === "bunny" && ["original", "local"].includes(opt.value);
+    if ($("color").selectedOptions[0]?.disabled) $("color").value = "state";
+    $("exchange").checked = true;
     $("width").value = 100;
-    const [bank, u, fitted] = await Promise.all([
+    const [bank, u, fitted, rule] = await Promise.all([
       read(name + "/bank.bin"),
       name === "bunny" ? new Uint8Array() : read(name + "/anchors.bin"),
       name === "bunny" ? new Uint8Array() : read(name + "/single.bin"),
+      name === "bunny" ? new Uint8Array() : read(name + "/pigment.bin"),
     ]);
     const p = api.reserveLook(u.length);
     if (u.length) new Uint8Array(api.memory.buffer, p, u.length).set(u);
@@ -239,7 +358,7 @@ async function startScene(name) {
       b.onclick = () => reset(id);
       group.append(b);
     }
-    worker.postMessage({ bank }, [bank.buffer]);
+    worker.postMessage({ bank, rule }, [bank.buffer, rule.buffer]);
   } catch (error) {
     failed(error);
   }
@@ -255,6 +374,7 @@ function reset(preset = "", keep = false) {
   pause();
   rotate(false);
   branch = false;
+  bleaching = false;
   frames = base;
   stroke = false;
   cut = preset;
@@ -293,10 +413,45 @@ function prepare(f) {
   api.prepare();
   prepared = f;
 }
+function colorFrame(f) {
+  if (!isLocal()) {
+    api.liveColor(0);
+    return;
+  }
+  const n = f.length / 13,
+    buf = pigments.get(f),
+    offset = channel(),
+    rgb = colorMode() === "local";
+  const ptr = api.liveColor(n),
+    v = new Float32Array(api.memory.buffer, ptr, 3 * n);
+  let sum = 0,
+    sq = 0;
+  for (let i = 0; i < n; i++) {
+    const j = 8 * i + offset,
+      k = 3 * i;
+    let t = buf[j + 3] / 255;
+    if (rgb) {
+      v[k] = buf[j] / 255;
+      v[k + 1] = buf[j + 1] / 255;
+      v[k + 2] = buf[j + 2] / 255;
+      t = (v[k] + v[k + 1] + v[k + 2]) / 3;
+    } else {
+      v[k] = 0.125 + 0.875 * t;
+      v[k + 1] = 0.48 + 0.27 * t;
+      v[k + 2] = 0.45 - 0.17 * t;
+    }
+    sum += t;
+    sq += t * t;
+  }
+  $("contrast").value =
+    (rgb ? "Tone" : "Dye") +
+    " SD " +
+    Math.sqrt(Math.max(0, sq / n - (sum / n) ** 2)).toFixed(3);
+}
 function args() {
   return [
     0,
-    +!$("state").checked,
+    +fitOptics(),
     +$("width").value / 100,
     +$("plane").value / 100,
     +$("slice").checked,
@@ -346,6 +501,7 @@ function draw() {
     h = canvas.height;
   if (!w || !h) return;
   prepare(f);
+  colorFrame(f);
   const config = args();
   projection(f, config[3], config[4]);
   const marked = !branch && at() === 96;
@@ -384,7 +540,7 @@ function draw() {
       const rgb =
         marked && mask[i]
           ? [255, 70, 92]
-          : config[1]
+          : config[1] || isLocal()
             ? [255 * col[3 * i], 255 * col[3 * i + 1], 255 * col[3 * i + 2]]
             : palette(e);
       const r = 0.028 * D;
@@ -430,7 +586,7 @@ function draw() {
   $("hint").textContent = brush
     ? "Drag to remove cells through the full depth"
     : branch
-      ? 2 * at() + " steps after cut"
+      ? 2 * at() + (bleaching ? " steps after bleach" : " steps after cut")
       : at() < 96
         ? "Growth from one cell"
         : "Drag to rotate · Click to inspect";
@@ -524,13 +680,13 @@ function example(f) {
   }
   return id;
 }
-function simulate() {
-  if (busy || $("go").disabled) return;
+function simulate(bleach = false) {
+  if (busy || (!bleach && $("go").disabled)) return;
   pause();
   rotate(false);
   tool(false);
-  lock("Simulating 192 steps after excision…");
-  worker.postMessage({ mask, arm: +$("arm").value });
+  lock(bleach ? "Restoring pigment…" : "Simulating 192 steps after excision…");
+  worker.postMessage({ mask, arm: bleach ? 0 : +$("arm").value, bleach });
 }
 worker.onmessage = ({ data }) => {
   if (data.error) {
@@ -542,6 +698,9 @@ worker.onmessage = ({ data }) => {
     }
     return;
   }
+  data.frames.forEach((f, i) => pigments.set(f, data.colors[i]));
+  seriesKey = "";
+  series = null;
   if (data.growing) {
     base = data.frames;
     frames = base;
@@ -561,7 +720,17 @@ worker.onmessage = ({ data }) => {
     }
     return;
   }
-  const id = branch && focus && focus <= 4096 ? focus : example(data.frames);
+  bleaching = !!data.bleach;
+  if (bleaching) {
+    cut = "";
+    mask.fill(0);
+    stroke = false;
+  }
+  const id = bleaching
+    ? 0
+    : branch && focus && focus <= 4096
+      ? focus
+      : example(data.frames);
   frames = data.frames;
   branch = true;
   selectCell(id, true);
@@ -579,6 +748,7 @@ function exportPly() {
   rotate(false);
   const config = args();
   prepare(frames[at()]);
+  colorFrame(frames[at()]);
   const n = api.exportCloud(...config);
   if (!n) {
     $("msg").textContent = "The section is empty. Move the viewing plane.";
@@ -616,7 +786,7 @@ function exportPly() {
   ].join("\n");
   const bytes = new Uint8Array(api.memory.buffer, api.vertexData(), n * 248);
   const link = document.createElement("a");
-  link.download = key + "-" + mode + "-" + step() + ".ply";
+  link.download = key + "-" + colorMode() + "-" + mode + "-" + step() + ".ply";
   link.href = URL.createObjectURL(
     new Blob([h, bytes], { type: "application/octet-stream" }),
   );
@@ -668,15 +838,23 @@ $("whole").onclick = () => {
   $("slice").checked = false;
   draw();
 };
-$("state").onchange = () => {
-  refresh();
-  draw();
+$("tryColor").onclick = () => {
+  $("color").value = key === "bunny" ? "spots" : "local";
+  $("color").onchange();
 };
+$("color").onchange =
+  $("exchange").onchange =
+  $("match").onchange =
+    () => {
+      refresh();
+      draw();
+    };
 $("arm").onchange = () => {
   if (branch) simulate();
 };
 $("clean").onclick = () => reset();
-$("go").onclick = simulate;
+$("go").onclick = () => simulate();
+$("bleach").onclick = () => simulate(true);
 $("paint").onclick = () => {
   if (brush) {
     tool(false);
@@ -793,7 +971,20 @@ function failed(error) {
   console.error(error);
   lock("Could not load this experiment. Reload the page to try again.");
 }
+for (const b of all("[data-color]")) {
+  b.onclick = () => {
+    $("experiment").scrollIntoView({ block: "start", behavior: "instant" });
+    $("color").value = b.dataset.color;
+    $("exchange").checked = true;
+    if (key === "lego") {
+      reset();
+      return;
+    }
+    startScene("lego");
+  };
+}
 $("replayCavity").onclick = () => {
+  $("color").value = "state";
   $("experiment").scrollIntoView({ block: "start", behavior: "instant" });
   requestCavity = true;
   startScene("bunny");
@@ -807,7 +998,7 @@ new IntersectionObserver(
 ).observe($("stage"));
 async function bootstrap() {
   const [module, list] = await Promise.all([
-    read("splat.wasm"),
+    read("splat.wasm?v=12"),
     read("scenes.json"),
   ]);
   models = JSON.parse(new TextDecoder().decode(list));
@@ -821,6 +1012,9 @@ async function bootstrap() {
   api = instance.exports;
   api._initialize();
   const requested = new URLSearchParams(location.search).get("scene");
+  const color = new URLSearchParams(location.search).get("color");
+  if (["state", "local", "spots", "original"].includes(color))
+    $("color").value = color;
   await startScene(Object.hasOwn(models, requested) ? requested : "lego");
 }
 bootstrap().catch(failed);
