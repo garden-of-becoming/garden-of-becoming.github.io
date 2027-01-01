@@ -7,12 +7,12 @@ if (!location.hash && (query.has("scene") || query.has("color"))) {
 }
 
 // The two simulations share one page. Defer 3D workers, WASM and scene data
-// until a reader approaches the experiment or a linked color demonstration.
+// until a reader approaches the experiment or the surface repair example.
 const lazy = new IntersectionObserver(
   (entries) => {
     if (!entries.some((entry) => entry.isIntersecting)) return;
     lazy.disconnect();
-    import("./volume/lab.js?v=15").catch((error) => {
+    import("./volume/lab.js?v=16").catch((error) => {
       console.error(error);
       document.querySelector("#wait").textContent =
         "Could not load the 3D viewer. Reload to try again.";

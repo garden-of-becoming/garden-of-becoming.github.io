@@ -39,8 +39,8 @@
       crossorigin
     />
     <script type="module" src="study.js?v=9"></script>
-    <link rel="stylesheet" href="volume/volume.css?v=14" />
-    <script type="module" src="page.js?v=2"></script>
+    <link rel="stylesheet" href="volume/volume.css?v=15" />
+    <script type="module" src="page.js?v=3"></script>
   </head>
   <body data-study="v1">
     <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
@@ -764,83 +764,6 @@
       </section>
       <section class="chapter learn" id="color-study">
         <div class="prose">
-          <h2>How does color develop in 3D?</h2>
-          <p>
-            Compare three ways of coloring the same live cells. Turn off pigment
-            exchange to compare a run without mixing, or bleach the whole colony
-            to watch color return.
-          </p>
-          <div class="steps modes">
-            <button data-color="original">
-              <img
-                src="volume/original.webp"
-                width="360"
-                height="286"
-                loading="lazy"
-                alt="Yellow loader using the fitted appearance"
-              /><b>Original fit ↗</b
-              ><span>Colors and optics fitted to 38 views.</span>
-            </button>
-            <button data-color="local">
-              <img
-                src="volume/local.webp?v=2"
-                width="360"
-                height="286"
-                loading="lazy"
-                alt="Broad loader colors formed from local signals"
-              /><b>Local RGB ↗</b
-              ><span
-                >Three local signals drive a color rule fitted for each
-                shape.</span
-              >
-            </button>
-            <button data-color="spots">
-              <img
-                src="volume/spots.webp"
-                width="360"
-                height="286"
-                loading="lazy"
-                alt="A two-color pattern on the loader"
-              /><b>Self-organized spots ↗</b
-              ><span>Two pigments, a shared rule and no target texture.</span>
-            </button>
-          </div>
-          <details class="notes">
-            <summary>How pigment exchange works</summary>
-            <p>
-              All cells start alike. An activator reinforces itself, while an
-              inhibitor mixes faster between neighbors. Small differences in
-              contact density break symmetry. The teal and gold palette is
-              fixed. Spot positions can change after a reset.
-            </p>
-            <p>
-              Original fit uses an appearance record for each mature cell. Its
-              RGB values, widths and opacity were optimized against 38 views of
-              the reconstructed object. Developing cells and new buds use a
-              nearby record in signal space.
-            </p>
-            <p>
-              Local RGB starts from a uniform gray. Each cell integrates three
-              signals from relative contact offsets and neighboring signals. The
-              new rule retains the recent direction of change, so information
-              travels farther. These signals can encode position implicitly.
-              They drive pigment production through a shared response fitted to
-              colors and rendered views for that scene. The rule has no image,
-              cell ID or absolute position as input.
-            </p>
-            <p>
-              Previous RGB uses shorter-lived signals and a coarser response
-              table. Match optics keeps the fitted shape and opacity of each
-              Gaussian fixed for a color-only comparison. Turn it off to use
-              local cell geometry.
-            </p>
-            <p>
-              Turning exchange off replaces mixing with a matched control from
-              the founder. Bleach all starts a new run from the intact colony at
-              step 384 and clears both pigments and all three color signals. The
-              cell positions, surface state and repair rule stay the same.
-            </p>
-          </details>
           <h2>How does a cell find the surface?</h2>
           <p>
             Every cell has the same rule. Contacts on one side turn its pole

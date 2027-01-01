@@ -1007,20 +1007,6 @@ function failed(error) {
   console.error(error);
   lock("Could not load this experiment. Reload the page to try again.");
 }
-for (const b of all("[data-color]")) {
-  b.onclick = () => {
-    $("volume").scrollIntoView({ block: "start", behavior: "instant" });
-    preferredColor = b.dataset.color;
-    $("color").value = preferredColor;
-    $("exchange").checked = true;
-    if (key === "lego") {
-      linkToView();
-      reset();
-      return;
-    }
-    startScene("lego");
-  };
-}
 $("replayCavity").onclick = () => {
   preferredColor = "state";
   $("volume").scrollIntoView({ block: "start", behavior: "instant" });

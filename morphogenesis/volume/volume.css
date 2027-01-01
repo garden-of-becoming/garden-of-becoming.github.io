@@ -50,12 +50,8 @@
   font-size: 15px;
   line-height: 1.45;
 }
-#color-study .modes button {
-  cursor: pointer;
-}
 #volume .volume-notes,
-#volume button,
-#color-study .modes {
+#volume button {
   line-height: 1.4;
 }
 #volume .volume-bar,
@@ -644,35 +640,6 @@
   color: var(--sea);
   font-variant-numeric: tabular-nums;
 }
-#color-study .modes button {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-  text-align: left;
-  padding: 0 0 16px;
-  border: 1px solid var(--line);
-  overflow: hidden;
-}
-#color-study .modes img {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-#color-study .modes b,
-#color-study .modes span {
-  padding: 0 15px;
-}
-#color-study .modes b {
-  font-weight: 550;
-  color: var(--sea);
-  font-size: 16px;
-  margin-top: 6px;
-}
-#color-study .modes span {
-  color: var(--quiet);
-  line-height: 1.55;
-}
 @media (max-width: 650px) {
   #volume .volume-bar {
     flex-wrap: wrap;
@@ -695,23 +662,6 @@
   #volume .chemistry button {
     font-size: 12px;
     padding: 7px;
-  }
-  #color-study .modes b,
-  #color-study .modes span {
-    padding: 0 7px;
-    font-size: 12px;
-  }
-  #color-study .modes b {
-    font-weight: 650;
-  }
-  #color-study .modes span {
-    display: none;
-  }
-  #color-study .modes button {
-    padding-bottom: 10px;
-  }
-  #color-study .modes {
-    gap: 6px;
   }
 }
 #volume .chemistry {
@@ -801,17 +751,6 @@
 #volume .volume-notes p {
   padding: 0;
   margin-bottom: 8px;
-}
-#color-study .modes button {
-  border-radius: 12px;
-  background: #0a1629;
-}
-#color-study .modes button:hover {
-  background: #102939;
-  border-color: var(--life);
-}
-#color-study .modes button:disabled {
-  opacity: 0.85;
 }
 #color-study .notes summary {
   padding-block: 14px;
