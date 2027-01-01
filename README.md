@@ -6,15 +6,19 @@ Where simple rules grow into complex worlds.
 
 This repository hosts the public website of Garden of Becoming. The page renders three interactive studies on a Canvas in your browser. The simulation code has no runtime dependencies, analytics, or remote data feeds.
 
+## Programmatic Morphogenesis · V1.1
+
+[Grow a three-dimensional colony](https://garden-of-becoming.github.io/morphogenesis/) in the current experiment. Each scene loads its own fitted response. The equal-count view draws one Gaussian per simulated cell. Cell state shows local surface activity. Use the brush to remove cells, then compare the same injury with adaptive states, frozen states or budding disabled. The 2D study and its lineage viewer remain at the stable V1 link below.
+
 ## Programmatic Morphogenesis · V1
 
 [Grow a colony](https://garden-of-becoming.github.io/morphogenesis/v1/) or [explore its local rules](https://garden-of-becoming.github.io/morphogenesis/v1/#model). Drag a cell and compare contact weights, pressure and signal exchange. The interactive study covers 62 image targets and six analytical outlines. Each target has its own motion coefficients. The latter six use only the autonomous spot rule for color.
 
 The home page and the study start with the same butterfly simulation, seed 3100. Growth pauses at step 320 in the study. Cut the tissue to see surviving parents bud into gaps. The lineage CSV distinguishes budding from ordinary division. The site loads V1 parameters on demand from `morphogenesis/v1/data/rules`. The gallery and intervention thumbnails are point samples for display only.
 
-## Programmatic Morphogenesis · V5
+## Programmatic Morphogenesis · V5 archive
 
-[Open the research page](https://garden-of-becoming.github.io/morphogenesis/) to follow a founder cell, view short movement trails, replay a division, or inspect the lineage tree. Use a brush or lasso to remove cells or bleach their pigment. Click any of the [three comparison figures](https://garden-of-becoming.github.io/morphogenesis/#findings) to replay that intervention.
+[Open the V5 archive](https://garden-of-becoming.github.io/morphogenesis/v5/) to follow a founder cell, view short movement trails, replay a division, or inspect the lineage tree. Use a brush or lasso to remove cells or bleach their pigment. Click any of the [three comparison figures](https://garden-of-becoming.github.io/morphogenesis/v5/#findings) to replay that intervention.
 
 The 62 specimens load their V5 rules on demand. Three have benchmark data. The others are exploratory fits. The first run starts once the experiment is visible and pauses at step 240. Reduced-motion mode starts on a single cell and waits for Play.
 

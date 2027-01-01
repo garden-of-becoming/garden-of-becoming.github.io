@@ -3,7 +3,7 @@ import { readGallery, thumbnail } from "./figures.js";
 const $ = (id) => document.getElementById(id);
 const percent = (value) => (100 * value).toFixed(1) + "%";
 async function data(path, type = "json") {
-  const response = await fetch("data/" + path);
+  const response = await fetch(new URL("./data/" + path, import.meta.url));
   if (!response.ok) throw Error(path);
   return response[type]();
 }

@@ -1,0 +1,826 @@
+const $ = (id) => document.getElementById(id),
+  all = (s) => Array.from(document.querySelectorAll(s));
+const canvas = $("body"),
+  ctx = canvas.getContext("2d");
+const asset = (path) => new URL(path, import.meta.url);
+async function read(path) {
+  const r = await fetch(asset(path));
+  if (!r.ok) throw new Error("Unable to load " + path);
+  return new Uint8Array(await r.arrayBuffer());
+}
+const worker = new Worker(asset("worker.js?v=11"), { type: "module" });
+let api,
+  models,
+  opening = false,
+  visible = false,
+  requestCavity = false;
+const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const shapes = {
+  lego: {
+    Bucket: (x, y, z) => y < -0.53 && z > 0.0,
+    Cab: (x, y, z) => y > 0.14 && z > 0.245,
+    Rear: (x, y, z) => y > 0.45,
+    "Left tread": (x, y, z) => x < -0.18 && z < -0.03 && z > -0.34,
+  },
+  chair: {
+    Back: (x, y, z) => z > 0.45,
+    "Front leg": (x, y, z) => z < -0.35 && y < 0 && x > 0.0,
+    "Left side": (x) => x < -0.36,
+    Seat: (x, y, z) => x * x + (y + 0.15) ** 2 + (z + 0.115) ** 2 < 0.25 ** 2,
+  },
+  hotdog: {
+    "Left side": (x) => x < -0.38,
+    "Right side": (x) => x > 0.38,
+    Center: (x, y, z) => x * x + y * y + z * z < 0.235 ** 2,
+    Rim: (x, y) => y < -0.54,
+  },
+  drums: {
+    "Upper kit": (x, y, z) => z > 0.35,
+    "Right side": (x) => x > 0.4,
+    "Left side": (x) => x < -0.4,
+    Center: (x, y, z) => x * x + y * y + z * z < 0.29 ** 2,
+  },
+  materials: {
+    "Left column": (x) => x < -0.48,
+    "Right column": (x) => x > 0.53,
+    "Front row": (x, y) => y < -0.36,
+    Center: (x, y) => x * x + y * y < 0.345 ** 2,
+  },
+  bunny: {
+    Flank: (x) => x > 0.49,
+    Cavity: (x, y, z) =>
+      (x - 0.24) ** 2 + (y - 0.1) ** 2 + (z + 0.1) ** 2 < 0.18 ** 2,
+    "Ear A": (x, y, z) => x > -0.425 && z > 0.752,
+    "Ear B": (x, y, z) => x <= -0.425 && z > 0.752,
+  },
+};
+const fmt = (n) => n.toLocaleString("en-US"),
+  press = (b, v) => b.setAttribute("aria-pressed", String(v));
+let key = "lego",
+  mode = "single",
+  busy = true,
+  base,
+  frames,
+  mask,
+  angle,
+  tilt,
+  zoom,
+  cy,
+  branch = false,
+  brush = false,
+  stroke,
+  drag,
+  hover,
+  focus = 0,
+  trace = [],
+  prepared = null,
+  points = [],
+  playing = false,
+  rotating = false,
+  request = 0,
+  start = 0,
+  prev = 0,
+  drawn = -1,
+  cut = "",
+  auto = false;
+const at = () => +$("timeline").value,
+  step = () => (branch ? 384 + 2 * at() : 4 * at());
+function lock(text = "") {
+  busy = !!text;
+  $("wait").hidden = !busy;
+  $("wait").textContent = text;
+  for (const b of all("button,input,select")) b.disabled = busy;
+  if (!busy) refresh();
+}
+function refresh() {
+  if (!mask) return;
+  const n = mask.reduce((s, v) => s + v, 0);
+  $("go").disabled = busy || n === 0 || n === mask.length;
+  $("go").textContent = branch ? "Repeat cut" : "Cut & simulate";
+  $("msg").textContent = branch
+    ? fmt(n) + " cells removed. Switch the rule to compare."
+    : n
+      ? fmt(n) + " cells marked in red."
+      : brush
+        ? "Drag through the tissue to mark a cut."
+        : "Choose a cut or use the brush.";
+  for (const b of all("#cuts button")) press(b, b.textContent === cut);
+  for (const b of all("#views button")) {
+    press(b, b.dataset.mode === mode);
+    b.disabled = busy;
+  }
+  for (const b of all("#scenes button")) press(b, b.dataset.key === key);
+  $("state").disabled = busy || key === "bunny";
+  $("width").disabled = busy || mode === "cells";
+  $("factor").value = (+$("width").value / 100).toFixed(2) + "×";
+  $("export").disabled = busy || mode === "cells";
+  $("note").textContent = $("state").checked
+    ? "Teal indicates surface activity and gold indicates interior state. Color reports the simulation."
+    : mode === "single"
+      ? "Each Gaussian moves with one cell. Its color, shape and opacity were fitted from 38 views. Switch on Cell state to see differentiation."
+      : "Each cell carries a local average of the original scene colors. The appearance layer does not affect motion, division or repair.";
+}
+function camera() {
+  [angle, tilt, zoom, cy] = models[key].view;
+  $("plane").value = -145;
+  $("slice").checked = false;
+  if (cut === "Cavity") {
+    $("plane").value = 3;
+    $("slice").checked = true;
+  }
+  if (cut === "Ear B") angle = 1.2;
+  if (cut === "Bucket") angle = 1.28;
+  if (cut === "Left tread") angle = -1.28;
+}
+function selectCell(id, example = false) {
+  focus = id;
+  auto = example;
+  trace = frames.map((f) => {
+    let s = 0;
+    for (let i = 0; i < f.length; i += 13) {
+      if (id && f[i + 8] === id) return f[i + 7];
+      s += f[i + 7];
+    }
+    return id ? NaN : s / (f.length / 13);
+  });
+}
+function graph() {
+  const g = $("trace"),
+    r = g.getContext("2d"),
+    w = g.width,
+    h = g.height,
+    k = at();
+  r.clearRect(0, 0, w, h);
+  const X = (i) => 7 + (w - 14) * (branch ? Math.sqrt(i / 96) : i / 96),
+    Y = (v) => h - 6 - (h - 12) * v;
+  r.lineWidth = 1;
+  for (const a of [0, 0.5, 1]) {
+    r.strokeStyle = a === 0.5 ? "#455974" : "#233950";
+    r.beginPath();
+    r.moveTo(0, Y(a));
+    r.lineTo(w, Y(a));
+    r.stroke();
+  }
+  const grd = r.createLinearGradient(0, 0, 0, h);
+  grd.addColorStop(0, "#8feada");
+  grd.addColorStop(1, "#ffb673");
+  r.strokeStyle = grd;
+  r.lineWidth = (2 * w) / g.clientWidth;
+  r.beginPath();
+  let go = false;
+  trace.forEach((v, i) => {
+    if (!Number.isFinite(v)) {
+      go = false;
+      return;
+    }
+    if (go) r.lineTo(X(i), Y(v));
+    else r.moveTo(X(i), Y(v));
+    go = true;
+  });
+  r.stroke();
+  r.beginPath();
+  r.strokeStyle = "#bccddf";
+  r.lineWidth = 1;
+  r.moveTo(X(k), 0);
+  r.lineTo(X(k), h);
+  r.stroke();
+  if (Number.isFinite(trace[k])) {
+    r.beginPath();
+    r.arc(
+      X(k),
+      Y(trace[k]),
+      Math.min(6, (4 * w) / g.clientWidth),
+      0,
+      2 * Math.PI,
+    );
+    r.fillStyle = "#f5fcff";
+    r.fill();
+  }
+  $("name").textContent = focus ? "Cell #" + focus : "Mean surface activity";
+  $("current").value = Number.isFinite(trace[k])
+    ? trace[k].toFixed(2)
+    : "Absent";
+  $("caption").textContent = focus
+    ? branch
+      ? (auto ? "Example near the wound. " : "") +
+        "Early steps are expanded. Select a cell to trace its state."
+      : "Activity at step 384. Cut the tissue to follow a response."
+    : "Select a cell at maturity or after a cut to inspect its surface activity.";
+}
+async function startScene(name) {
+  try {
+    pause();
+    rotate(false);
+    lock("Growing " + models[name].label + "…");
+    key = name;
+    prepared = null;
+    $("arm").value = "0";
+    mode = "single";
+    $("state").checked = name === "bunny";
+    $("width").value = 100;
+    const [bank, u, fitted] = await Promise.all([
+      read(name + "/bank.bin"),
+      name === "bunny" ? new Uint8Array() : read(name + "/anchors.bin"),
+      name === "bunny" ? new Uint8Array() : read(name + "/single.bin"),
+    ]);
+    const p = api.reserveLook(u.length);
+    if (u.length) new Uint8Array(api.memory.buffer, p, u.length).set(u);
+    if (api.setLook() < 0) throw Error("Appearance data could not be read");
+
+    if (fitted.length) {
+      const start = api.reserveSingle(fitted.length / 44);
+      new Uint8Array(api.memory.buffer, start, fitted.length).set(fitted);
+    }
+    const group = $("cuts");
+    group.replaceChildren();
+    for (const id of Object.keys(shapes[key])) {
+      const b = document.createElement("button");
+      b.textContent = id;
+      b.onclick = () => reset(id);
+      group.append(b);
+    }
+    worker.postMessage({ bank }, [bank.buffer]);
+  } catch (error) {
+    failed(error);
+  }
+}
+function tool(on) {
+  brush = on;
+  hover = null;
+  press($("paint"), on);
+  canvas.classList.toggle("paint", on);
+  $("brushRow").hidden = !on;
+}
+function reset(preset = "", keep = false) {
+  pause();
+  rotate(false);
+  branch = false;
+  frames = base;
+  stroke = false;
+  cut = preset;
+  tool(false);
+  $("timeline").value = 96;
+  const f = base[96];
+  mask = new Uint8Array(f.length / 13);
+  if (cut)
+    for (let i = 0; i < mask.length; i++)
+      mask[i] = +shapes[key][cut](f[i * 13], f[i * 13 + 1], f[i * 13 + 2]);
+  if (!keep) camera();
+  selectCell(0);
+  refresh();
+  draw();
+}
+function setView(id) {
+  mode = id;
+  refresh();
+  draw();
+}
+function fit() {
+  for (const c of [canvas, $("trace")]) {
+    const d = Math.min(c === canvas ? 1.5 : 2, devicePixelRatio || 1);
+    const w = Math.round(c.clientWidth * d),
+      h = Math.round(c.clientHeight * d);
+    if (c.width !== w || c.height !== h) {
+      c.width = w;
+      c.height = h;
+    }
+  }
+}
+function prepare(f) {
+  if (f === prepared) return;
+  const ptr = api.reserveCells(f.length / 13);
+  new Float32Array(api.memory.buffer, ptr, f.length).set(f);
+  api.prepare();
+  prepared = f;
+}
+function args() {
+  return [
+    0,
+    +!$("state").checked,
+    +$("width").value / 100,
+    +$("plane").value / 100,
+    +$("slice").checked,
+    0,
+  ];
+}
+function viewScale() {
+  return Math.min(canvas.width * 0.94, canvas.height * 0.94) * zoom;
+}
+
+function projection(f, plane, slab) {
+  const w = canvas.width,
+    h = canvas.height,
+    C = Math.cos(angle),
+    S = Math.sin(angle),
+    A = Math.cos(tilt),
+    B = Math.sin(tilt),
+    z = viewScale();
+  points = [];
+  for (let i = 0; i < f.length; i += 13) {
+    const x = f[i],
+      y = f[i + 1],
+      u = f[i + 2];
+    if (y < plane || (slab && y > plane + 0.14)) continue;
+    const v = -x * S + y * C,
+      d = u * B - v * A,
+      D = (6 * z) / (6 - d);
+    points.push([
+      w * 0.5 + D * (x * C + y * S),
+      h * cy - D * (u * A + v * B),
+      D,
+      d,
+      i / 13,
+      f[i + 7],
+      f[i + 8],
+    ]);
+  }
+}
+const layer = document.createElement("canvas"),
+  layerCtx = layer.getContext("2d");
+const palette = (e) => [247 - 139 * e, 162 + 63 * e, 74 + 134 * e];
+function draw() {
+  if (!frames || busy) return;
+  const f = frames[at()],
+    n = f.length / 13,
+    w = canvas.width,
+    h = canvas.height;
+  if (!w || !h) return;
+  prepare(f);
+  const config = args();
+  projection(f, config[3], config[4]);
+  const marked = !branch && at() === 96;
+  const flags = new Uint8Array(api.memory.buffer, api.selection(), n);
+  if (marked) flags.set(mask);
+  else flags.fill(0);
+  ctx.clearRect(0, 0, w, h);
+  let label = "";
+  if (mode !== "cells") {
+    const q = playing || rotating || drag ? Math.min(1, 570 / h) : 1;
+    const W = Math.round(w * q),
+      H = Math.round(h * q);
+    const p = api.render(
+      W,
+      H,
+      W / 2,
+      H * cy,
+      viewScale() * q,
+      angle,
+      tilt,
+      ...config,
+    );
+    const raw = new Uint8ClampedArray(api.memory.buffer, p, W * H * 4);
+    if (layer.width !== W || layer.height !== H) {
+      layer.width = W;
+      layer.height = H;
+    }
+    layerCtx.putImageData(new ImageData(raw, W, H), 0, 0);
+    ctx.drawImage(layer, 0, 0, w, h);
+    label = "<br>" + fmt(api.rendered()) + " splats";
+  } else {
+    const p = api.colorBuffer();
+    const col = new Float32Array(api.memory.buffer, p, n * 3);
+    points.sort((a, b) => a[3] - b[3]);
+    for (const [x, y, D, d, i, e] of points) {
+      const rgb =
+        marked && mask[i]
+          ? [255, 70, 92]
+          : config[1]
+            ? [255 * col[3 * i], 255 * col[3 * i + 1], 255 * col[3 * i + 2]]
+            : palette(e);
+      const r = 0.028 * D;
+      ctx.fillStyle =
+        "rgb(" +
+        rgb.map((v) => Math.round(v * (0.92 + d * 0.21))).join(",") +
+        ")";
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#06101e60";
+      ctx.lineWidth = 0.7;
+      ctx.stroke();
+      ctx.fillStyle = "#ffffff65";
+      ctx.beginPath();
+      ctx.arc(x - 0.3 * r, y - 0.38 * r, r * 0.22, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  function ring(x, y, r, color, line) {
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = line;
+    ctx.stroke();
+  }
+  const t = focus && points.find((pt) => pt[6] === focus);
+  if (t) {
+    ring(t[0], t[1], t[2] * 0.042, "#041022", 5);
+    ring(t[0], t[1], t[2] * 0.042, "#ffffff", 2);
+  }
+  if (brush && hover)
+    ring(
+      hover[0],
+      hover[1],
+      (viewScale() * $("radius").value) / 100,
+      "#ffabb9",
+      2,
+    );
+  $("count").innerHTML = fmt(n) + (n === 1 ? " cell" : " cells") + label;
+  $("step").value = "Step " + step();
+  $("play").textContent = playing ? "Pause" : at() === 96 ? "Replay" : "Play";
+  $("hint").textContent = brush
+    ? "Drag to remove cells through the full depth"
+    : branch
+      ? 2 * at() + " steps after cut"
+      : at() < 96
+        ? "Growth from one cell"
+        : "Drag to rotate · Click to inspect";
+  graph();
+}
+function pause() {
+  opening = false;
+  playing = false;
+  $("play").textContent = at() === 96 ? "Replay" : "Play";
+}
+function rotate(on) {
+  rotating = on;
+  press($("spin"), on);
+  if (on) schedule();
+}
+function schedule() {
+  if (!request && (playing || rotating) && !document.hidden)
+    request = requestAnimationFrame(tick);
+}
+function tick(t) {
+  request = 0;
+  if (busy) return;
+  if (rotating && !drag) angle += Math.min(90, t - prev) * 0.00054;
+  prev = t;
+  if (playing) {
+    const u = Math.max(0, Math.min(1, (t - start) / (branch ? 9000 : 8200)));
+    $("timeline").value = Math.round(96 * u ** (branch ? 2.45 : 1.14));
+    if (u === 1) pause();
+  }
+  if (rotating || drawn !== at() || !playing) {
+    drawn = at();
+    draw();
+  }
+  schedule();
+}
+function play() {
+  opening = false;
+  if (playing) {
+    pause();
+    draw();
+    return;
+  }
+  if (!branch && mask.some(Boolean)) reset("", true);
+  if (at() === 96) $("timeline").value = 0;
+  tool(false);
+  playing = true;
+  drawn = -1;
+  start =
+    performance.now() +
+    (at() ? 0 : 250) -
+    (branch ? 9000 : 8200) * (at() / 96) ** (1 / (branch ? 2.45 : 1.14));
+  schedule();
+}
+function example(f) {
+  const peak = new Float32Array(4097);
+  for (const view of f.slice(1, 9))
+    for (let i = 0; i < view.length; i += 13)
+      if (view[i + 8] <= 4096)
+        peak[view[i + 8]] = Math.max(peak[view[i + 8]], view[i + 7]);
+  let id = 0,
+    best = 0;
+  const p = base[96],
+    plane = +$("plane").value / 100,
+    slab = $("slice").checked;
+  const removed = [];
+  for (let i = 0; i < mask.length; i++) if (mask[i]) removed.push(i * 13);
+  for (let i = 0; i < p.length; i += 13) {
+    if (
+      mask[i / 13] ||
+      p[i + 7] > 0.25 ||
+      p[i + 1] < plane ||
+      (slab && p[i + 1] > plane + 0.14)
+    )
+      continue;
+    let loss = 0;
+    for (const j of removed) {
+      const q =
+        ((p[j] - p[i]) ** 2 +
+          (p[j + 1] - p[i + 1]) ** 2 +
+          (p[j + 2] - p[i + 2]) ** 2) /
+        0.0225;
+      if (q < 1) loss += (1 - q) ** 3;
+    }
+    const s =
+      (loss * (1 + 20 * peak[p[i + 8]] ** 3)) /
+      (0.08 + Math.abs(p[i + 1] - plane));
+    if (s > best) {
+      best = s;
+      id = p[i + 8];
+    }
+  }
+  return id;
+}
+function simulate() {
+  if (busy || $("go").disabled) return;
+  pause();
+  rotate(false);
+  tool(false);
+  lock("Simulating 192 steps after excision…");
+  worker.postMessage({ mask, arm: +$("arm").value });
+}
+worker.onmessage = ({ data }) => {
+  if (data.error) {
+    if (!base || (!branch && !mask?.some(Boolean)))
+      failed(new Error(data.error));
+    else {
+      lock();
+      $("msg").textContent = data.error;
+    }
+    return;
+  }
+  if (data.growing) {
+    base = data.frames;
+    frames = base;
+    lock();
+    if (requestCavity) {
+      requestCavity = false;
+      reset("Cavity");
+      simulate();
+    } else {
+      reset();
+      if (!reduced()) {
+        $("timeline").value = 0;
+        draw();
+        if (visible) play();
+        else opening = true;
+      }
+    }
+    return;
+  }
+  const id = branch && focus && focus <= 4096 ? focus : example(data.frames);
+  frames = data.frames;
+  branch = true;
+  selectCell(id, true);
+  $("timeline").value = 0;
+  lock();
+  draw();
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) play();
+};
+worker.onerror = () =>
+  lock(
+    "Open this offline file in a browser with WebAssembly and workers enabled.",
+  );
+function exportPly() {
+  pause();
+  rotate(false);
+  const config = args();
+  prepare(frames[at()]);
+  const n = api.exportCloud(...config);
+  if (!n) {
+    $("msg").textContent = "The section is empty. Move the viewing plane.";
+    return;
+  }
+  const props = [
+    "x",
+    "y",
+    "z",
+    "nx",
+    "ny",
+    "nz",
+    "f_dc_0",
+    "f_dc_1",
+    "f_dc_2",
+    ...Array.from({ length: 45 }, (_, i) => "f_rest_" + i),
+    "opacity",
+    "scale_0",
+    "scale_1",
+    "scale_2",
+    "rot_0",
+    "rot_1",
+    "rot_2",
+    "rot_3",
+  ];
+  const h = [
+    "ply",
+    "format binary_little_endian 1.0",
+    "comment Garden of Becoming | " + models[key].label + " | step " + step(),
+    "comment " + models[key].credit,
+    "element vertex " + n,
+    ...props.map((p) => "property float " + p),
+    "end_header",
+    "",
+  ].join("\n");
+  const bytes = new Uint8Array(api.memory.buffer, api.vertexData(), n * 248);
+  const link = document.createElement("a");
+  link.download = key + "-" + mode + "-" + step() + ".ply";
+  link.href = URL.createObjectURL(
+    new Blob([h, bytes], { type: "application/octet-stream" }),
+  );
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 15000);
+}
+$("export").onclick = exportPly;
+$("seed").onclick = () => {
+  reset("", true);
+  $("whole").click();
+  $("timeline").value = 0;
+  play();
+};
+$("play").onclick = play;
+$("timeline").oninput = () => {
+  const k = at();
+  pause();
+  if (!branch && mask.some(Boolean)) {
+    reset("", true);
+    $("timeline").value = k;
+  }
+  tool(false);
+  draw();
+};
+$("spin").onclick = () => {
+  rotate(!rotating);
+  draw();
+};
+$("home").onclick = () => {
+  rotate(false);
+  camera();
+  draw();
+};
+$("width").oninput = () => {
+  refresh();
+  draw();
+};
+$("plane").oninput = () => {
+  tool(false);
+  draw();
+};
+$("slice").onchange = () => {
+  tool(false);
+  if ($("slice").checked && +$("plane").value === -145) $("plane").value = 3;
+  draw();
+};
+$("whole").onclick = () => {
+  $("plane").value = -145;
+  $("slice").checked = false;
+  draw();
+};
+$("state").onchange = () => {
+  refresh();
+  draw();
+};
+$("arm").onchange = () => {
+  if (branch) simulate();
+};
+$("clean").onclick = () => reset();
+$("go").onclick = simulate;
+$("paint").onclick = () => {
+  if (brush) {
+    tool(false);
+  } else {
+    if (!stroke || branch || at() !== 96) reset("", true);
+    pause();
+    rotate(false);
+    tool(true);
+    $("plane").value = -145;
+    $("slice").checked = false;
+    stroke = true;
+  }
+  refresh();
+  draw();
+};
+for (const b of all("#views button")) b.onclick = () => setView(b.dataset.mode);
+for (const b of all("#scenes button"))
+  b.onclick = () => startScene(b.dataset.key);
+function point(e) {
+  const r = canvas.getBoundingClientRect();
+  return [
+    ((e.clientX - r.left) * canvas.width) / r.width,
+    ((e.clientY - r.top) * canvas.height) / r.height,
+  ];
+}
+function mark(e, select) {
+  hover = point(e);
+  if (select) {
+    const r = (viewScale() * $("radius").value) / 100;
+    for (const [x, y, D, d, i] of points)
+      if (Math.hypot(x - hover[0], y - hover[1]) <= r) mask[i] = 1;
+    refresh();
+  }
+  draw();
+}
+canvas.onpointerdown = (e) => {
+  if (busy || drag) return;
+  canvas.setPointerCapture(e.pointerId);
+  rotate(false);
+  drag = [e.clientX, e.clientY, angle, tilt];
+  if (brush) mark(e, true);
+};
+canvas.onpointermove = (e) => {
+  if (busy) return;
+  if (brush) {
+    mark(e, !!drag);
+    return;
+  }
+  if (!drag) return;
+  angle = drag[2] - (e.clientX - drag[0]) * 0.009;
+  tilt = drag[3] + (e.clientY - drag[1]) * 0.009;
+  draw();
+};
+canvas.onpointerup = (e) => {
+  if (
+    !drag ||
+    busy ||
+    brush ||
+    Math.hypot(e.clientX - drag[0], e.clientY - drag[1]) > 5
+  )
+    return;
+  const [x, y] = point(e);
+  const p = points
+    .filter((t) => Math.hypot(t[0] - x, t[1] - y) < Math.max(8, t[2] * 0.043))
+    .sort((a, b) => b[3] - a[3])[0];
+  if (p && p[6]) pause();
+  selectCell(p?.[6] || 0);
+  draw();
+};
+canvas.onlostpointercapture = () => {
+  drag = null;
+  draw();
+};
+canvas.onpointerleave = () => {
+  if (hover) {
+    hover = null;
+    draw();
+  }
+};
+canvas.onkeydown = (e) => {
+  const d = {
+    ArrowLeft: [-0.1, 0],
+    ArrowRight: [0.1, 0],
+    ArrowUp: [0, 0.1],
+    ArrowDown: [0, -0.1],
+  }[e.key];
+  if (d) {
+    angle += d[0];
+    tilt += d[1];
+    e.preventDefault();
+    draw();
+  }
+};
+let hiddenAt = 0;
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    hiddenAt = performance.now();
+    cancelAnimationFrame(request);
+    request = 0;
+  } else {
+    if (playing && hiddenAt) start += performance.now() - hiddenAt;
+    hiddenAt = 0;
+    schedule();
+  }
+});
+const observer = new ResizeObserver(() => {
+  fit();
+  draw();
+});
+observer.observe(canvas);
+observer.observe($("trace"));
+fit();
+function failed(error) {
+  console.error(error);
+  lock("Could not load this experiment. Reload the page to try again.");
+}
+$("replayCavity").onclick = () => {
+  $("experiment").scrollIntoView({ block: "start", behavior: "instant" });
+  requestCavity = true;
+  startScene("bunny");
+};
+new IntersectionObserver(
+  ([e]) => {
+    visible = e.isIntersecting && e.intersectionRatio >= 0.4;
+    if (visible && opening && !busy) play();
+  },
+  { threshold: [0, 0.4] },
+).observe($("stage"));
+async function bootstrap() {
+  const [module, list] = await Promise.all([
+    read("splat.wasm"),
+    read("scenes.json"),
+  ]);
+  models = JSON.parse(new TextDecoder().decode(list));
+  const { instance } = await WebAssembly.instantiate(module, {
+    wasi_snapshot_preview1: {
+      fd_close: () => 8,
+      fd_seek: () => 8,
+      fd_write: () => 8,
+    },
+  });
+  api = instance.exports;
+  api._initialize();
+  const requested = new URLSearchParams(location.search).get("scene");
+  await startScene(Object.hasOwn(models, requested) ? requested : "lego");
+}
+bootstrap().catch(failed);

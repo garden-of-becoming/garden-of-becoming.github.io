@@ -935,7 +935,9 @@ function actions() {
   };
 }
 async function load(url) {
-  const r = await fetch("data/" + url);
+  const r = await fetch(
+    new URL((v1 ? "./v1/data/" : "./data/") + url, import.meta.url),
+  );
   if (!r.ok) throw new Error("Unavailable data: " + url);
   return r;
 }

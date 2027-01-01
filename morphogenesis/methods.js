@@ -1,6 +1,6 @@
 const $ = (id) => document.getElementById(id);
 async function fetchText(path) {
-  const r = await fetch("model/" + path + "?v=5");
+  const r = await fetch(new URL("./model/" + path + "?v=5", import.meta.url));
   if (!r.ok) throw Error("Unavailable source");
   return r.text();
 }

@@ -1,0 +1,842 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Programmatic Morphogenesis V5 archive · Garden of Becoming</title>
+    <meta
+      name="description"
+      content="Grow a form from a single cell. Cut into living patterns, watch them repair, and trace each cell back to the founder. An interactive study by Garden of Becoming."
+    />
+    <meta name="theme-color" content="#060b1b" />
+    <meta
+      property="og:title"
+      content="Programmatic Morphogenesis · V5 archive"
+    />
+    <meta
+      property="og:description"
+      content="A study of local signals, growth, and repair in free-moving particles."
+    />
+    <meta
+      property="og:image"
+      content="https://garden-of-becoming.github.io/morphogenesis/cover.jpg?v=5b"
+    />
+    <meta
+      property="og:url"
+      content="https://garden-of-becoming.github.io/morphogenesis/v5/"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link
+      rel="canonical"
+      href="https://garden-of-becoming.github.io/morphogenesis/v5/"
+    />
+    <link rel="icon" href="../../assets/mark.png" />
+    <link rel="stylesheet" href="../../site.css?v=5" />
+    <link rel="stylesheet" href="../study.css?v=6" />
+    <link
+      rel="preload"
+      href="../../assets/fonts/Manrope.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <script type="module" src="../study.js?v=8"></script>
+    <script type="module" src="../methods.js?v=8"></script>
+    <script type="module" src="../diagrams.js?v=8"></script>
+  </head>
+  <body>
+    <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+      <symbol id="down" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7" /></symbol>
+      <symbol id="forward" viewBox="0 0 24 24">
+        <path d="M3 12h17m-7-7 7 7-7 7" />
+      </symbol>
+      <symbol id="out" viewBox="0 0 24 24">
+        <path d="M5 19 19 5M6 5h13v13" />
+      </symbol>
+      <symbol id="restart" viewBox="0 0 24 24">
+        <path d="M3 10a9 9 0 1 1 2 8M3 4v6h6" />
+      </symbol>
+      <symbol id="play" viewBox="0 0 24 24">
+        <path d="M6 3v18l15-9Z" fill="currentColor" stroke="none" />
+      </symbol>
+      <symbol id="pause" viewBox="0 0 24 24">
+        <path d="M8 5v14m8-14v14" stroke-width="3" />
+      </symbol>
+      <symbol id="cross" viewBox="0 0 24 24">
+        <path d="m5 5 14 14M19 5 5 19" />
+      </symbol>
+      <symbol id="expand" viewBox="0 0 24 24">
+        <path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5" />
+      </symbol>
+      <symbol id="inspect" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="7.5" />
+        <circle cx="12" cy="12" r="2" />
+        <path d="M12 1v5m0 12v5M1 12h5m12 0h5" />
+      </symbol>
+      <symbol id="scissors" viewBox="0 0 24 24">
+        <circle cx="6" cy="6" r="3" />
+        <circle cx="6" cy="18" r="3" />
+        <path d="M8.1 8.1 21 21M8.1 15.9 21 3" />
+      </symbol>
+      <symbol id="download" viewBox="0 0 24 24">
+        <path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" />
+      </symbol>
+      <symbol id="spark" viewBox="0 0 24 24">
+        <path
+          fill="currentColor"
+          stroke="none"
+          d="M12 0C11 10 10 11 0 12c10 1 11 2 12 12 1-10 2-11 12-12C14 11 13 10 12 0Z"
+        />
+      </symbol>
+      <symbol id="drop" viewBox="0 0 24 24">
+        <path
+          d="M12 3C9 8 5 11 5 15a7 7 0 0 0 14 0c0-4-4-7-7-12zM8.5 15c0 2 1 3 3 3"
+        />
+      </symbol>
+      <symbol id="trace" viewBox="0 0 24 24">
+        <path d="M2 19C11 18 6 3 16 6M5 22c7-1 8-8 10-10" />
+        <circle cx="19" cy="7" r="3" />
+      </symbol>
+      <symbol id="grid" viewBox="0 0 24 24">
+        <path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z" />
+      </symbol>
+    </svg>
+    <a class="skip" href="#experiment">Skip to experiment</a>
+    <header class="measure" id="top">
+      <a class="home" href="../../"
+        ><img width="48" height="48" src="../../assets/mark.png" alt="" />Garden
+        of Becoming</a
+      >
+      <nav aria-label="Study">
+        <a href="#experiment">Experiment</a>
+        <a href="#findings">Results</a>
+        <a href="#model">Model</a>
+        <a href="#code">Code</a><a href="../">3D · V1.1 ↗</a>
+      </nav>
+    </header>
+    <main>
+      <section class="head measure">
+        <h1>Programmatic Morphogenesis · V5 archive</h1>
+        <div class="picker" aria-label="Specimens">
+          <div id="favorites"></div>
+          <button
+            id="choose"
+            aria-haspopup="dialog"
+            title="Browse 62 specimens"
+          >
+            <svg class="icon"><use href="#grid" /></svg>
+            <canvas
+              width="72"
+              height="72"
+              id="tiny"
+              hidden
+              aria-hidden="true"
+            ></canvas>
+            <span id="name">All 62</span>
+          </button>
+        </div>
+      </section>
+      <section
+        id="experiment"
+        class="measure"
+        aria-label="Interactive growth experiment"
+      >
+        <div class="workspace" id="workspace">
+          <div class="tissue">
+            <div class="bar">
+              <select id="scenario" aria-label="Experiment">
+                <option value="0">Full growth</option>
+                <option value="1">Stop motion at 48</option>
+                <option value="2">Stop division at 48</option>
+                <option value="3">No active motion</option>
+              </select>
+              <div class="switch" aria-label="Interaction">
+                <button id="inspectMode" aria-pressed="true">
+                  <svg class="icon"><use href="#inspect" /></svg>Inspect
+                </button>
+                <button id="cutMode" aria-pressed="false">
+                  <svg class="icon"><use href="#scissors" /></svg>Cut
+                </button>
+                <button id="bleachMode" aria-pressed="false">
+                  <svg class="icon"><use href="#drop" /></svg>Bleach
+                </button>
+              </div>
+              <select id="view" aria-label="Color cells by">
+                <option value="pigment" selected>Pigment</option>
+                <option value="pulse">Pulse</option>
+                <option value="signals">Signals</option>
+                <option value="family">Families</option>
+              </select>
+            </div>
+            <div id="stage">
+              <canvas
+                id="body"
+                aria-label="Living tissue. Select a particle to see its ancestors or use Cut to remove cells."
+              ></canvas>
+              <span id="live"
+                ><i></i><span id="population">Growing…</span></span
+              >
+              <button
+                id="trails"
+                class="small"
+                aria-pressed="true"
+                title="Follow cells for up to 24 steps"
+              >
+                <svg class="icon"><use href="#trace" /></svg>Trails
+              </button>
+              <button
+                id="watchDivision"
+                class="small"
+                aria-haspopup="dialog"
+                disabled
+              >
+                <svg viewBox="0 0 24 24" class="icon" aria-hidden="true">
+                  <path d="M7 8l5 7 5-7" />
+                  <circle cx="5.5" cy="5.5" r="3" />
+                  <circle cx="18.5" cy="5.5" r="3" />
+                  <circle cx="12" cy="18" r="3" stroke="#ffcd8a" /></svg
+                ><span>Watch division</span>
+              </button>
+              <div id="splitKey" hidden>
+                <span>Parent</span><span>Daughters</span>
+              </div>
+              <div id="magnify">
+                <button id="smaller" aria-label="Zoom out">−</button
+                ><button id="recenter" title="Reset view">1×</button
+                ><button id="larger" aria-label="Zoom in">+</button>
+              </div>
+              <span id="tooltip" hidden></span>
+              <div id="loading" role="status">Growing the first cells…</div>
+            </div>
+            <div id="hint" role="status">
+              Select a cell to replay its birth.
+            </div>
+          </div>
+          <aside id="side">
+            <div id="genealogy">
+              <div class="sidehead">
+                <h2>Lineage tree</h2>
+                <button
+                  id="openTree"
+                  aria-label="Expand lineage tree"
+                  title="Expand tree"
+                >
+                  <svg class="icon"><use href="#expand" /></svg>
+                </button>
+              </div>
+              <div id="miniHolder">
+                <canvas
+                  id="mini"
+                  aria-label="Radial lineage. Select a node to highlight its descendants."
+                ></canvas>
+              </div>
+              <div class="key">
+                <span>Living</span><span>Lost</span><span>Cut</span>
+              </div>
+              <div id="selected" class="detail"></div>
+              <div class="sidebuttons">
+                <button class="small" id="branch">Explore branch</button
+                ><button
+                  class="quiet"
+                  id="csv"
+                  title="Export complete tree as CSV"
+                >
+                  <svg class="icon"><use href="#download" /></svg>CSV
+                </button>
+              </div>
+            </div>
+            <div id="edit" hidden>
+              <div class="sidehead">
+                <h2 id="editTitle">Cut tissue</h2>
+                <button id="cancelCut" aria-label="Cancel cut">
+                  <svg class="icon"><use href="#cross" /></svg>
+                </button>
+              </div>
+              <div id="bleachTools" hidden>
+                <button class="small" id="exchange" aria-pressed="true">
+                  Pigment exchange on
+                </button>
+                <button class="small" id="bleachAll">Bleach all</button>
+              </div>
+              <div class="switch">
+                <button id="pen" aria-pressed="true">Brush</button
+                ><button id="loop" aria-pressed="false">Lasso</button>
+              </div>
+              <label id="radiusLabel"
+                >Brush radius <output id="brushValue"></output
+                ><input type="range" min="3" max="34" value="13" id="radius"
+              /></label>
+              <div class="preset">
+                <span>Presets</span>
+                <div class="row">
+                  <button data-cut="center">Center</button
+                  ><button data-cut="right">Right</button
+                  ><button data-cut="half">Half</button>
+                </div>
+              </div>
+              <div class="pending">
+                <span id="marked">0 cells</span
+                ><button class="quiet" id="undo">Undo</button
+                ><button class="quiet" id="clear">Clear</button>
+              </div>
+              <button id="apply" class="primary" disabled>
+                <span id="applyName">Cut &amp; regrow</span>
+                <svg class="icon"><use href="#forward" /></svg>
+              </button>
+            </div>
+          </aside>
+        </div>
+        <div class="timeline">
+          <button id="playPause" class="primary" aria-label="Play">
+            <svg class="icon"><use href="#play" /></svg>
+          </button>
+          <button
+            id="restartSim"
+            title="Restart from one cell"
+            aria-label="Restart from one cell"
+          >
+            <svg class="icon"><use href="#restart" /></svg
+            ><span>From seed</span>
+          </button>
+          <div class="scrub">
+            <input
+              id="position"
+              type="range"
+              min="0"
+              max="512"
+              value="0"
+              aria-label="Simulation step"
+            />
+            <div id="scars"></div>
+          </div>
+          <span id="step">Step 0</span>
+          <select id="speed" aria-label="Playback speed">
+            <option value=".25">0.25×</option>
+            <option value="1" selected>1×</option>
+            <option value="3">3×</option>
+          </select>
+        </div>
+        <div class="below">
+          <span id="eventCount">One founder cell</span>
+          <button id="traceGrowth" class="quiet" hidden>
+            Trace new growth
+            <svg class="icon"><use href="#inspect" /></svg></button
+          ><button id="tryCut" class="quiet">
+            Try a right cut <svg class="icon"><use href="#forward" /></svg>
+          </button>
+        </div>
+        <noscript>Turn on JavaScript to grow and inspect the tissue.</noscript>
+      </section>
+
+      <section id="findings" class="chapter">
+        <div class="prose">
+          <div class="chapterHead">
+            <div>
+              <h2>One colony, three paths</h2>
+              <p>Same start. Two interventions after step 48.</p>
+            </div>
+            <select id="comparisonName" aria-label="Compare a specimen">
+              <option value="0">Lizard</option>
+              <option value="1">Butterfly</option>
+              <option value="2">Tropical fish</option>
+            </select>
+          </div>
+          <div id="comparison" aria-label="Growth outcomes at step 240"></div>
+          <div class="resultFoot">
+            <span id="cohort"></span
+            ><a href="../data/results.csv" download>Data ↓</a>
+          </div>
+          <details class="more" id="matched">
+            <summary>What changed?</summary>
+            <div class="compare-more">
+              <div class="figure-title">
+                <h3>Same cell counts, different rules</h3>
+                <div
+                  class="choice"
+                  id="compare-step"
+                  aria-label="Compare at step"
+                >
+                  <button aria-pressed="true">80</button
+                  ><button aria-pressed="false">160</button
+                  ><button aria-pressed="false">240</button>
+                </div>
+              </div>
+              <div
+                class="measurements"
+                id="match-bars"
+                aria-live="polite"
+              ></div>
+              <div class="diagram-note">
+                Shape IoU · 9 matched lizard runs · 1 incomplete trial excluded
+                <a href="../data/matched.csv" download>Data ↓</a>
+              </div>
+            </div>
+            <p>
+              Each bar measures overlap with the target outline. At step 80,
+              movement helps even with birth and death counts fixed. By step
+              240, uniform division attempts paired with movement score highest.
+            </p>
+          </details>
+        </div>
+      </section>
+      <section id="model" class="chapter">
+        <div class="prose">
+          <div class="chapterHead">
+            <div>
+              <h2>Inside one cell</h2>
+              <p>Pick a neighbor to inspect its signals.</p>
+            </div>
+            <button id="pickLocal" class="small">
+              Another cell <svg class="icon"><use href="#restart" /></svg>
+            </button>
+          </div>
+          <div class="lesson">
+            <div class="scope">
+              <canvas
+                id="neighbors"
+                aria-label="Six sectors around a live cell. Select a neighbor to inspect it."
+              ></canvas>
+              <div class="scope-readout">
+                <span id="neighborsInfo"></span
+                ><button class="quiet" id="scopeReplay">Replay birth ↗</button>
+              </div>
+            </div>
+            <div class="readings">
+              <div class="readHead">
+                <span id="localName"></span><span id="localStep"></span>
+              </div>
+              <div class="bars">
+                <span>Shape signals</span>
+                <div id="channels"></div>
+              </div>
+              <div class="meterRow">
+                <span>Division pulse</span
+                ><meter id="pulseMeter" min="0" max="1"></meter
+                ><output id="pulseValue"></output>
+              </div>
+              <div class="meterRow">
+                <span>Movement</span
+                ><canvas id="microPath" width="330" height="104"></canvas
+                ><output id="pathValue"></output>
+              </div>
+              <div class="meterRow">
+                <span>Pigment</span>
+                <div id="pigments"></div>
+                <span id="swatch"></span>
+              </div>
+            </div>
+          </div>
+          <details id="mechanics" class="more" open>
+            <summary>How cells move, divide and change color</summary>
+            <div class="mechanisms">
+              <section>
+                <div class="figure-title"><h3>Cell fate</h3></div>
+                <svg
+                  class="decision-tree"
+                  viewBox="0 0 438 188"
+                  role="img"
+                  aria-label="Local signals, crowding and pigment feed into a cell’s decision. A cell may divide if there is room, survive, or die."
+                >
+                  <defs>
+                    <radialGradient id="seed-light" fx=".34" fy=".24">
+                      <stop stop-color="#e7fff9" />
+                      <stop offset=".25" stop-color="#99e4d3" />
+                      <stop offset=".85" stop-color="#5bb7a7" />
+                      <stop offset="1" stop-color="#2b685f" />
+                    </radialGradient>
+                    <g id="bio-cell">
+                      <circle r="15" fill="url(#seed-light)" />
+                      <circle
+                        r="6"
+                        cx="1"
+                        cy="1"
+                        fill="#26655d"
+                        opacity=".52"
+                      />
+                    </g>
+                  </defs>
+                  <g fill="none" stroke="#506e8b" stroke-width="1.4">
+                    <path
+                      d="M141 36 C181 36 164 94 196 94 M141 94H196 M141 152C181 152 164 94 196 94"
+                    />
+                    <path
+                      d="M245 94C278 94 260 36 295 36 M245 94H295 M245 94C278 94 260 152 295 152"
+                    />
+                  </g>
+                  <g fill="currentColor">
+                    <text x="4" y="41">Signals</text>
+                    <text x="4" y="99">Crowding</text>
+                    <text x="4" y="157">Pigment</text>
+                    <text x="355" y="41">Divide</text>
+                    <text x="355" y="99">Survive</text>
+                    <text x="355" y="157">Die</text>
+                  </g>
+                  <g stroke-width="5" stroke-linecap="round">
+                    <path d="M107 45V33" stroke="#ea9489" />
+                    <path d="M117 45V25" stroke="#8addc2" />
+                    <path d="M127 45V38" stroke="#94beee" />
+                  </g>
+                  <g fill="#a3bdd8">
+                    <circle cx="117" cy="94" r="4" />
+                    <circle cx="106" cy="87" r="4" />
+                    <circle cx="106" cy="101" r="4" />
+                    <circle cx="128" cy="87" r="4" />
+                    <circle cx="128" cy="101" r="4" />
+                  </g>
+                  <g opacity=".87">
+                    <circle cx="110" cy="147" r="8" fill="#54dbea" />
+                    <circle cx="124" cy="147" r="8" fill="#e27fad" />
+                    <circle cx="117" cy="158" r="8" fill="#ffe280" />
+                  </g>
+                  <circle
+                    cx="220"
+                    cy="94"
+                    r="35"
+                    fill="none"
+                    stroke="#8ed5c6"
+                    stroke-dasharray="2 5"
+                    opacity=".55"
+                  />
+                  <use
+                    href="#bio-cell"
+                    transform="translate(220 94) scale(1.6)"
+                  />
+                  <use
+                    href="#bio-cell"
+                    transform="translate(309 32) scale(.78)"
+                  />
+                  <use
+                    href="#bio-cell"
+                    transform="translate(331 42) scale(.78)"
+                  />
+                  <use href="#bio-cell" x="320" y="94" />
+                  <g fill="none" stroke="#91a2bc" stroke-width="1.4">
+                    <circle cx="320" cy="152" r="14" stroke-dasharray="2 6" />
+                    <path d="M315 147l10 10m-10 0 10-10" />
+                  </g>
+                </svg>
+                <p>
+                  Division needs space. Both daughters inherit the parent’s
+                  state.
+                </p>
+              </section>
+              <section>
+                <div class="figure-title">
+                  <h3>Migration after division</h3>
+                  <button class="figure-link" id="replayMotion">
+                    <svg class="icon"><use href="#restart" /></svg>Replay
+                  </button>
+                </div>
+                <canvas
+                  id="motionTrace"
+                  width="876"
+                  height="328"
+                  aria-label="Recorded cell tracks. Gold shows a stronger division pulse."
+                ></canvas>
+                <div class="playhead">
+                  <input
+                    type="range"
+                    id="traceTime"
+                    aria-label="Migration step"
+                    min="48"
+                    max="72"
+                    value="72"
+                  /><output id="traceStep">Step 72</output>
+                </div>
+                <p>
+                  Gold marks the pulse after a split. Lines trace cells as they
+                  move.
+                </p>
+              </section>
+              <section>
+                <div class="figure-title">
+                  <h3>Pigment recovery</h3>
+                  <div
+                    class="choice"
+                    id="messaging"
+                    aria-label="Pigment exchange"
+                  >
+                    <button aria-pressed="true">Exchange on</button
+                    ><button aria-pressed="false">Off</button>
+                  </div>
+                </div>
+                <div
+                  class="filmstrip"
+                  id="bleach-strip"
+                  aria-live="polite"
+                ></div>
+                <p id="pigment-finding">
+                  Neighbor signals restore the wing pattern after bleaching.
+                </p>
+              </section>
+              <section>
+                <div class="figure-title">
+                  <h3>Tissue repair</h3>
+                  <span class="figure-stat">73.1% wound IoU</span>
+                </div>
+                <div class="filmstrip" id="repair-strip"></div>
+                <p>The same rule regrows tissue. Recovery varies by injury.</p>
+                <span class="diagram-note"
+                  >Right cut at step 320 · 10 lizard runs · scored at step
+                  512</span
+                >
+              </section>
+            </div>
+          </details>
+
+          <details id="learning" class="more" open>
+            <summary>Heuristic Learning</summary>
+            <div class="learning-demo">
+              <div class="figure-title">
+                <h3>Compare four candidate rules</h3>
+                <div
+                  class="choice"
+                  id="candidate"
+                  aria-label="Choose a tested rule"
+                ></div>
+              </div>
+              <div class="learning-flow">
+                <div class="sample-frame">
+                  <h4>Fit a target</h4>
+                  <canvas
+                    width="452"
+                    height="452"
+                    id="shapeGoal"
+                    aria-label="The lizard silhouette used in fitting"
+                  ></canvas>
+                  <a
+                    class="figure-link"
+                    href="https://github.com/SelfOrg-NPA/SelfOrg-NPA.github.io/tree/79a8113e0f2d8df84ec57063ce9c0cf3b7791c99/growing_demo/target_images"
+                    >NPA target ↗</a
+                  >
+                </div>
+                <svg class="icon between"><use href="#forward" /></svg>
+                <div class="sample-frame">
+                  <h4>Run the rule</h4>
+                  <canvas
+                    width="452"
+                    height="452"
+                    id="candidateShape"
+                    aria-label="Simulated tissue from the selected rule"
+                  ></canvas>
+                  <span id="ruleName"></span>
+                </div>
+                <svg class="icon between"><use href="#forward" /></svg>
+                <div class="metrics">
+                  <h4>Score the outcome</h4>
+                  <div
+                    class="measurements"
+                    id="trial-bars"
+                    aria-live="polite"
+                  ></div>
+                </div>
+              </div>
+              <div class="loopback">
+                <svg
+                  viewBox="0 0 820 45"
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M818 0v12q0 15-15 15H17q-15 0-15-15V2m-1 9L2 2l10 7"
+                  /></svg
+                ><span>Revise coefficients and repeat</span>
+              </div>
+              <div class="diagram-note">
+                <span>Lizard · seed 15603 · step 512 and early movement</span
+                ><a href="../data/finalists.json" download>Scores ↓</a>
+              </div>
+            </div>
+            <dl class="rule-key">
+              <div>
+                <dt>Set by us</dt>
+                <dd>Neighborhood · physics · pulse</dd>
+              </div>
+              <div>
+                <dt>Fitted per shape</dt>
+                <dd>Growth · motion · color</dd>
+              </div>
+              <div>
+                <dt>Outside the cell rule</dt>
+                <dd>Image · clock · lineage · absolute position</dd>
+              </div>
+            </dl>
+            <p>
+              Cells share an orientation. We selected rule 2.2 across trials.
+              Three shapes were benchmarked, and 59 are exploratory.
+            </p>
+            <div class="references">
+              <span
+                >Inspired by Jiayi Weng’s
+                <a href="https://trinkle23897.github.io/beating-neural-nets/"
+                  >Beating Neural Nets with Code</a
+                ></span
+              ><span
+                >Related &nbsp;<a href="https://selforg-npa.github.io/">NPA</a>
+                ·
+                <a href="https://distill.pub/2020/growing-ca/"
+                  >Growing NCA</a
+                ></span
+              >
+            </div>
+          </details>
+        </div>
+      </section>
+      <section id="code" class="chapter">
+        <div class="prose">
+          <div class="chapterHead">
+            <div>
+              <h2>Model code</h2>
+              <p>C++ · WebAssembly · Python fitter</p>
+            </div>
+            <div class="codeLinks">
+              <a class="small" href="../model.zip" download>Download V5 ↓</a>
+              <a
+                href="https://github.com/garden-of-becoming/garden-of-becoming.github.io/tree/main/morphogenesis/model"
+                >GitHub ↗</a
+              >
+            </div>
+          </div>
+          <details class="more" id="reader">
+            <summary>View source</summary>
+            <div class="sourceFrame">
+              <div id="sources" aria-label="Source excerpts">
+                <button data-part="motion" aria-pressed="true">Motion</button
+                ><button data-part="division">Division</button
+                ><button data-part="color">Pigment</button
+                ><button data-part="contact">Contacts</button
+                ><button data-part="fit">Fitting</button>
+              </div>
+              <div class="sourceMeta">
+                <a id="fileLink" href="../model/transport.cpp">transport.cpp</a
+                ><button class="quiet" id="copyCode">Copy excerpt</button>
+              </div>
+              <pre
+                tabindex="0"
+                aria-label="V5 source code"
+              ><code id="sourceText"></code></pre>
+            </div>
+          </details>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <div class="measure">
+        <a class="home" href="../../"
+          ><img
+            src="../../assets/mark.png"
+            alt=""
+            width="42"
+            height="42"
+          />Garden of Becoming</a
+        ><a href="#top"
+          >Back to top <svg class="icon"><use href="#forward" /></svg
+        ></a>
+      </div>
+    </footer>
+
+    <dialog id="division" aria-labelledby="divisionTitle">
+      <div class="dialog-pad">
+        <div class="sidehead">
+          <h2 id="divisionTitle">Cell division</h2>
+          <button data-close aria-label="Close division replay">
+            <svg class="icon"><use href="#cross" /></svg>
+          </button>
+        </div>
+        <div id="divisionCaption"></div>
+        <div class="splitScope">
+          <div class="splitHead">
+            <span id="parentStep"></span><span id="daughterStep"></span>
+          </div>
+          <canvas
+            id="splitCanvas"
+            aria-label="One mother and both daughters, enlarged at the same scale"
+          ></canvas>
+        </div>
+        <div class="splitControls">
+          <button class="quiet" id="splitReplay">
+            <svg class="icon"><use href="#restart" /></svg>Replay
+          </button>
+          <input
+            type="range"
+            id="splitTime"
+            min="0"
+            max="1000"
+            value="0"
+            aria-label="Scrub this division"
+          />
+        </div>
+        <p id="splitNote">The dashed ring marks the parent’s last position.</p>
+        <div class="splitButtons">
+          <button class="small" id="showSplit">Show on tissue</button>
+          <button class="small" id="splitBranch">Explore branch</button>
+        </div>
+      </div>
+    </dialog>
+    <dialog id="library" aria-labelledby="libraryTitle">
+      <div class="dialog-pad">
+        <div class="sidehead">
+          <h2 id="libraryTitle">Specimens</h2>
+          <button data-close aria-label="Close gallery">
+            <svg class="icon"><use href="#cross" /></svg>
+          </button>
+        </div>
+        <p>62 simulations at step 240. Select one to grow it from a seed.</p>
+        <input
+          id="search"
+          type="search"
+          placeholder="Find a specimen"
+          aria-label="Find a specimen"
+        />
+        <div id="specimens"></div>
+      </div>
+    </dialog>
+    <dialog id="tree" aria-labelledby="treeTitle">
+      <div class="dialog-pad">
+        <div class="sidehead">
+          <h2 id="treeTitle">Cell lineage</h2>
+          <button data-close aria-label="Close lineage tree">
+            <svg class="icon"><use href="#cross" /></svg>
+          </button>
+        </div>
+        <div class="tree-layout">
+          <div class="tree-view">
+            <canvas
+              id="large"
+              aria-label="Select a branch in the whole tree or a node in the local family"
+            ></canvas>
+            <div class="tree-tools">
+              <button id="allTree" aria-pressed="true">Whole tree</button
+              ><button id="nearTree" aria-pressed="false">Family</button
+              ><button id="treeOut" aria-label="Zoom tree out">−</button
+              ><button id="treeIn" aria-label="Zoom tree in">+</button
+              ><button id="treeHome" aria-label="Reset tree view">
+                <svg class="icon"><use href="#expand" /></svg>
+              </button>
+            </div>
+          </div>
+          <div id="nodePanel">
+            <div class="key">
+              <span>Living</span><span>Lost</span><span>Cut</span>
+            </div>
+            <div class="detail" id="focusInfo"></div>
+            <div class="relatives" id="family"></div>
+            <div class="jump">
+              <button id="jump" class="small">Go to birth</button
+              ><button id="find" class="small">See in tissue</button>
+            </div>
+            <button id="saveTree" class="quiet">
+              <svg class="icon"><use href="#download" /></svg>Export lineage CSV
+            </button>
+            <p class="note">
+              Each fork marks a division. Lost cells died naturally. Cut cells
+              were removed by hand. The founder is at the center of the whole
+              tree. Select a node to trace its ancestors or highlight living
+              descendants. Drag to pan and scroll to zoom.
+            </p>
+          </div>
+        </div>
+      </div>
+    </dialog>
+  </body>
+</html>
