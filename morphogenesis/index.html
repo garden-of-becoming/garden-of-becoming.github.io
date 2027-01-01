@@ -40,7 +40,7 @@
     />
     <script type="module" src="study.js?v=9"></script>
     <link rel="stylesheet" href="volume/volume.css?v=14" />
-    <script type="module" src="page.js?v=1"></script>
+    <script type="module" src="page.js?v=2"></script>
   </head>
   <body data-study="v1">
     <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
@@ -425,6 +425,7 @@
                 <select id="color" aria-label="Color source">
                   <option value="original">Original fit</option>
                   <option value="local">Local RGB</option>
+                  <option value="previous">Previous RGB</option>
                   <option value="spots">Self-organized spots</option>
                   <option value="state">Cell state</option>
                 </select></label
@@ -765,9 +766,9 @@
         <div class="prose">
           <h2>How does color develop in 3D?</h2>
           <p>
-            Compare the same live cells with three different color rules. Turn
-            off pigment exchange to compare a run without mixing, or bleach the
-            whole colony to watch color return.
+            Compare three ways of coloring the same live cells. Turn off pigment
+            exchange to compare a run without mixing, or bleach the whole colony
+            to watch color return.
           </p>
           <div class="steps modes">
             <button data-color="original">
@@ -782,7 +783,7 @@
             </button>
             <button data-color="local">
               <img
-                src="volume/local.webp"
+                src="volume/local.webp?v=2"
                 width="360"
                 height="286"
                 loading="lazy"
@@ -813,13 +814,25 @@
               fixed. Spot positions can change after a reset.
             </p>
             <p>
-              Local RGB uses three different signals. Each integrates relative
-              neighbor offsets and mixes with nearby cells. A small fitted table
-              converts the signals into pigment production. The signals can
-              encode position implicitly. The rule recovers broad color regions
-              and misses some fine markings. Match optics keeps the fitted shape
-              and opacity of each Gaussian fixed for a color-only comparison.
-              Turn it off to use local cell geometry.
+              Original fit uses an appearance record for each mature cell. Its
+              RGB values, widths and opacity were optimized against 38 views of
+              the reconstructed object. Developing cells and new buds use a
+              nearby record in signal space.
+            </p>
+            <p>
+              Local RGB starts from a uniform gray. Each cell integrates three
+              signals from relative contact offsets and neighboring signals. The
+              new rule retains the recent direction of change, so information
+              travels farther. These signals can encode position implicitly.
+              They drive pigment production through a shared response fitted to
+              colors and rendered views for that scene. The rule has no image,
+              cell ID or absolute position as input.
+            </p>
+            <p>
+              Previous RGB uses shorter-lived signals and a coarser response
+              table. Match optics keeps the fitted shape and opacity of each
+              Gaussian fixed for a color-only comparison. Turn it off to use
+              local cell geometry.
             </p>
             <p>
               Turning exchange off replaces mixing with a matched control from

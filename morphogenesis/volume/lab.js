@@ -12,7 +12,7 @@ async function read(path) {
   if (!r.ok) throw new Error("Unable to load " + path);
   return new Uint8Array(await r.arrayBuffer());
 }
-const worker = new Worker(asset("worker.js?v=12"), { type: "module" });
+const worker = new Worker(asset("worker.js?v=13"), { type: "module" });
 let api,
   models,
   opening = false,
@@ -38,8 +38,12 @@ function linkToView() {
   else url.searchParams.delete("optics");
   history.replaceState(null, "", url);
 }
-const isLocal = () => ["local", "spots"].includes(colorMode());
-const channel = () => ($("exchange").checked ? 0 : 4);
+const isLocal = () => ["local", "previous", "spots"].includes(colorMode());
+const channel = () => {
+  const mixed = $("exchange").checked;
+  if (colorMode() === "local") return mixed ? 8 : 11;
+  return mixed ? 0 : 4;
+};
 const shapes = {
   lego: {
     Bucket: (x, y, z) => y < -0.53 && z > 0.0,
@@ -157,12 +161,14 @@ function refresh() {
     spots:
       "The teal and gold pattern forms from contacts alone. Switch exchange off to compare. Bleach all resets color on the intact colony at step 384.",
     local:
-      "Three local signals drive a fitted pigment rule. Disable exchange for a matched control. Bleach all resets color on the intact colony at step 384.",
+      "Cells produce RGB from three signals exchanged with neighbors. The response was fitted offline. Choose Previous RGB for the earlier rule, or bleach the intact colony at step 384.",
+    previous:
+      "The earlier color rule mixes short-range signals. Switch to Local RGB to see how longer-lasting signals affect the same cells.",
     state:
       "Teal indicates high surface activity, gold indicates low activity. A new edge can induce a temporary surface.",
     original:
       mode === "single"
-        ? "The original fit uses 38 views. Select Local RGB to test a contact-driven color rule or Self-organized spots to grow a pattern without a color target."
+        ? "Original fit reads stored appearance fitted to 38 reference views. Local RGB computes pigment during growth. Self-organized spots have no target texture."
         : "Each particle uses an average of nearby reference colors.",
   }[colorMode()];
 }
@@ -195,7 +201,7 @@ function selectCell(id, example = false) {
 let seriesKey = "",
   series;
 function colorGraph(g, r, w, h, k, X, Y) {
-  const rgb = colorMode() === "local",
+  const rgb = colorMode() !== "spots",
     source = channel();
   const cacheKey = [colorMode(), source, focus].join("/");
   if (seriesKey !== cacheKey || series.frames !== frames) {
@@ -206,7 +212,7 @@ function colorGraph(g, r, w, h, k, X, Y) {
         let sum = 0,
           sq = 0;
         for (let j = 0; j < f.length / 13; j++) {
-          const value = colors[8 * j + source + ch] / 255;
+          const value = colors[14 * j + source + ch] / 255;
           if (focus && f[j * 13 + 8] === focus) return value;
           sum += value;
           sq += value * value;
@@ -349,16 +355,18 @@ async function startScene(name, initial = false) {
     mode = "single";
     for (const opt of $("color").options)
       opt.disabled =
-        name === "bunny" && ["original", "local"].includes(opt.value);
+        name === "bunny" &&
+        ["original", "local", "previous"].includes(opt.value);
     $("color").value = preferredColor;
     if ($("color").selectedOptions[0]?.disabled) $("color").value = "state";
     if (!initial) linkToView();
     $("width").value = 100;
-    const [bank, u, fitted, rule] = await Promise.all([
+    const [bank, u, fitted, rule, chroma] = await Promise.all([
       read(name + "/bank.bin"),
       name === "bunny" ? new Uint8Array() : read(name + "/anchors.bin"),
       name === "bunny" ? new Uint8Array() : read(name + "/single.bin"),
       name === "bunny" ? new Uint8Array() : read(name + "/pigment.bin"),
+      name === "bunny" ? new Uint8Array() : read(name + "/chroma.bin"),
     ]);
     const p = api.reserveLook(u.length);
     if (u.length) new Uint8Array(api.memory.buffer, p, u.length).set(u);
@@ -376,7 +384,11 @@ async function startScene(name, initial = false) {
       b.onclick = () => reset(id);
       group.append(b);
     }
-    worker.postMessage({ bank, rule }, [bank.buffer, rule.buffer]);
+    worker.postMessage({ bank, rule, chroma }, [
+      bank.buffer,
+      rule.buffer,
+      chroma.buffer,
+    ]);
   } catch (error) {
     failed(error);
   }
@@ -439,15 +451,15 @@ function colorFrame(f) {
   const n = f.length / 13,
     buf = pigments.get(f),
     offset = channel(),
-    rgb = colorMode() === "local";
+    rgb = colorMode() !== "spots";
   const ptr = api.liveColor(n),
     v = new Float32Array(api.memory.buffer, ptr, 3 * n);
   let sum = 0,
     sq = 0;
   for (let i = 0; i < n; i++) {
-    const j = 8 * i + offset,
+    const j = 14 * i + offset,
       k = 3 * i;
-    let t = buf[j + 3] / 255;
+    let t = rgb ? 0 : buf[j + 3] / 255;
     if (rgb) {
       v[k] = buf[j] / 255;
       v[k + 1] = buf[j + 1] / 255;
@@ -1039,7 +1051,7 @@ async function bootstrap() {
   api._initialize();
   const requested = new URLSearchParams(location.search).get("scene");
   const color = new URLSearchParams(location.search).get("color");
-  if (["state", "local", "spots", "original"].includes(color))
+  if (["state", "local", "previous", "spots", "original"].includes(color))
     preferredColor = color;
   const options = new URLSearchParams(location.search);
   $("exchange").checked = options.get("mix") !== "off";

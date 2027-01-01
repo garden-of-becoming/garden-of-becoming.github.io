@@ -5,7 +5,7 @@ self.onmessage = async ({ data }) => {
   try {
     if (!api) {
       const { instance } = await WebAssembly.instantiate(
-        await fetch(new URL("growth.wasm?v=12", import.meta.url)).then((r) =>
+        await fetch(new URL("growth.wasm?v=13", import.meta.url)).then((r) =>
           r.arrayBuffer(),
         ),
         {
@@ -26,7 +26,16 @@ self.onmessage = async ({ data }) => {
         if (data.rule.length !== 16000) throw Error("Invalid pigment rule");
         new Uint8Array(api.memory.buffer, api.decoder(), 16000).set(data.rule);
       }
-      if (api.develop(25001, Number(data.rule.length > 0)))
+      if (data.chroma.length) {
+        if (data.chroma.length !== 36537)
+          throw Error("Invalid local color rule");
+        new Uint8Array(
+          api.memory.buffer,
+          api.opticsRule(),
+          data.chroma.length,
+        ).set(data.chroma);
+      }
+      if (api.develop(25001, data.chroma.length ? 2 : 0))
         throw Error("Invalid scene");
     } else {
       new Uint8Array(api.memory.buffer, api.excision(), data.mask.length).set(
@@ -69,7 +78,20 @@ self.onmessage = async ({ data }) => {
         api.pigments() + k * 8 * (growing ? 4096 : 8300),
         (8 * f.length) / 13,
       );
-      colors.push(c.slice());
+      // Pigment channels for one cell, in both exchange conditions:
+      // previous RGB + dye (2 x 4 bytes), then the improved RGB (2 x 3).
+      const n = f.length / 13;
+      const revised = new Uint8Array(
+        api.memory.buffer,
+        api.localColors() + k * 6 * (growing ? 4096 : 8300),
+        6 * n,
+      );
+      const out = new Uint8Array(n * 14);
+      for (let i = 0; i < n; i++) {
+        for (let j = 0; j < 8; j++) out[14 * i + j] = c[8 * i + j];
+        for (let j = 0; j < 6; j++) out[14 * i + 8 + j] = revised[6 * i + j];
+      }
+      colors.push(out);
     }
     self.postMessage(
       { frames, colors, growing, bleach: data.bleach },
