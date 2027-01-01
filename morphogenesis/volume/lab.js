@@ -21,6 +21,18 @@ const fitOptics = () =>
   colorMode() === "original" ||
   (isLocal() && key !== "bunny" && $("match").checked);
 const colorMode = () => $("color").value;
+let preferredColor = "original";
+function linkToView() {
+  if (location.protocol === "file:") return;
+  const url = new URL(location.href);
+  url.searchParams.set("scene", key);
+  url.searchParams.set("color", colorMode());
+  if (isLocal() && !$("exchange").checked) url.searchParams.set("mix", "off");
+  else url.searchParams.delete("mix");
+  if (isLocal() && !$("match").checked) url.searchParams.set("optics", "local");
+  else url.searchParams.delete("optics");
+  history.replaceState(null, "", url);
+}
 const isLocal = () => ["local", "spots"].includes(colorMode());
 const channel = () => ($("exchange").checked ? 0 : 4);
 const shapes = {
@@ -321,7 +333,7 @@ function graph() {
       : "Activity at step 384. Cut the tissue to follow a response."
     : "Select a cell at maturity or after a cut to inspect its surface activity.";
 }
-async function startScene(name) {
+async function startScene(name, initial = false) {
   try {
     pause();
     rotate(false);
@@ -333,8 +345,9 @@ async function startScene(name) {
     for (const opt of $("color").options)
       opt.disabled =
         name === "bunny" && ["original", "local"].includes(opt.value);
+    $("color").value = preferredColor;
     if ($("color").selectedOptions[0]?.disabled) $("color").value = "state";
-    $("exchange").checked = true;
+    if (!initial) linkToView();
     $("width").value = 100;
     const [bank, u, fitted, rule] = await Promise.all([
       read(name + "/bank.bin"),
@@ -531,7 +544,8 @@ function draw() {
     }
     layerCtx.putImageData(new ImageData(raw, W, H), 0, 0);
     ctx.drawImage(layer, 0, 0, w, h);
-    label = "<br>" + fmt(api.rendered()) + " splats";
+    const shown = api.rendered();
+    label = "<br>" + fmt(shown) + (shown === 1 ? " splat" : " splats");
   } else {
     const p = api.colorBuffer();
     const col = new Float32Array(api.memory.buffer, p, n * 3);
@@ -845,7 +859,9 @@ $("tryColor").onclick = () => {
 $("color").onchange =
   $("exchange").onchange =
   $("match").onchange =
-    () => {
+    (event) => {
+      if (!event || event.target === $("color")) preferredColor = colorMode();
+      linkToView();
       refresh();
       draw();
     };
@@ -974,9 +990,11 @@ function failed(error) {
 for (const b of all("[data-color]")) {
   b.onclick = () => {
     $("experiment").scrollIntoView({ block: "start", behavior: "instant" });
-    $("color").value = b.dataset.color;
+    preferredColor = b.dataset.color;
+    $("color").value = preferredColor;
     $("exchange").checked = true;
     if (key === "lego") {
+      linkToView();
       reset();
       return;
     }
@@ -984,7 +1002,7 @@ for (const b of all("[data-color]")) {
   };
 }
 $("replayCavity").onclick = () => {
-  $("color").value = "state";
+  preferredColor = "state";
   $("experiment").scrollIntoView({ block: "start", behavior: "instant" });
   requestCavity = true;
   startScene("bunny");
@@ -1014,7 +1032,10 @@ async function bootstrap() {
   const requested = new URLSearchParams(location.search).get("scene");
   const color = new URLSearchParams(location.search).get("color");
   if (["state", "local", "spots", "original"].includes(color))
-    $("color").value = color;
-  await startScene(Object.hasOwn(models, requested) ? requested : "lego");
+    preferredColor = color;
+  const options = new URLSearchParams(location.search);
+  $("exchange").checked = options.get("mix") !== "off";
+  $("match").checked = options.get("optics") !== "local";
+  await startScene(Object.hasOwn(models, requested) ? requested : "lego", true);
 }
 bootstrap().catch(failed);
