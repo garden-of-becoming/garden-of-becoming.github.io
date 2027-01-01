@@ -9,6 +9,7 @@ for (const name in scenes) {
   if (name !== "bunny") {
     assert.equal(load(name + "/pigment.bin").length, 16000);
     assert.equal(load(name + "/chroma.bin").length, 36537);
+    assert.equal(load(name + "/display.bin").length, 4091 * 28);
   }
 }
 const api = new WebAssembly.Instance(
@@ -60,6 +61,7 @@ const last = () => new Int32Array(api.memory.buffer, api.report(), 291)[288];
 mem(api.excision(), n).fill(0);
 assert.equal(api.intervene(1, 0, 0), 0);
 const uncut = at(96, last(), 8300).slice();
+const uncutCov = mem(api.tensors() + 24 * 96 * 8300, last() * 24).slice();
 const controlColors = colors(96, 8300, last()).slice();
 assert.equal(api.intervene(1, 0, 1), 0);
 assert.equal(stats(0, 8300, n, 3), 0);
@@ -71,6 +73,97 @@ for (let k = 0; k < restored.length; k++)
 assert(error / (3 * last() * 255) < 0.03);
 assert(stats(96, 8300, last(), 3) > 0.3);
 assert.deepEqual(at(96, last(), 8300), uncut);
+assert.deepEqual(mem(api.tensors() + 24 * 96 * 8300, last() * 24), uncutCov);
 console.log(
-  "V1.1 pigment mixing, bleach recovery and unaltered geometry passed.",
+  "V1.2 pigment mixing, bleach recovery and unaltered geometry passed.",
 );
+
+// Reconstruct all six covariance components from the actual 3DGS PLY records.
+const renderer = new WebAssembly.Instance(
+  new WebAssembly.Module(load("splat.wasm")),
+  {
+    wasi_snapshot_preview1: {
+      fd_close: () => 8,
+      fd_seek: () => 8,
+      fd_write: () => 8,
+    },
+  },
+).exports;
+renderer._initialize();
+function verifyGeometry(k, stride, count, original) {
+  const coords = at(k, count, stride);
+  const shape = mem(api.tensors() + 24 * k * stride, 24 * count);
+  const copy = (ptr, src) =>
+    new Uint8Array(renderer.memory.buffer, ptr, src.length).set(src);
+  copy(renderer.reserveCells(count), coords);
+  copy(renderer.reserveTensors(count), shape);
+  renderer.prepare();
+
+  const spec = [0, original, 1, -3, 0, 0];
+  renderer.render(180, 180, 90, 90, 70, 0.1, 0.2, ...spec);
+  assert.equal(renderer.rendered(), count);
+  const solid = renderer.solid(
+    180,
+    180,
+    90,
+    90,
+    70,
+    0.1,
+    0.2,
+    original,
+    1,
+    -3,
+    0,
+  );
+  assert(
+    new Uint8Array(renderer.memory.buffer, solid, 180 * 180 * 4).some(
+      (x) => x > 0,
+    ),
+  );
+  assert.equal(renderer.exportCloud(...spec), count);
+  const data = new Float32Array(
+    renderer.memory.buffer,
+    renderer.vertexData(),
+    count * 62,
+  );
+  const cov = new Float32Array(shape.buffer, shape.byteOffset, count * 6);
+  for (let j = 0; j < count; j++) {
+    const p = data.subarray(62 * j, 62 * (j + 1));
+    const [w, x, y, z] = p.subarray(58, 62);
+    const r = [
+      [1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y)],
+      [2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x)],
+      [2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)],
+    ];
+    let u = 0;
+    for (const [a, b] of [
+      [0, 0],
+      [1, 1],
+      [2, 2],
+      [0, 1],
+      [0, 2],
+      [1, 2],
+    ]) {
+      const value = r[a].reduce(
+        (s, c, d) => s + c * r[b][d] * Math.exp(2 * p[55 + d]),
+        0,
+      );
+      assert(
+        Math.abs(value - cov[6 * j + u++]) < 1e-8,
+        "Exported axes must match live shape",
+      );
+    }
+  }
+}
+verifyGeometry(96, 8300, last(), 0);
+const display = load("lego/display.bin");
+const look = renderer.reserveLook(display.length);
+new Uint8Array(renderer.memory.buffer, look, display.length).set(display);
+assert.equal(renderer.setLook(), 0);
+verifyGeometry(96, 8300, last(), 1);
+const cut = mem(api.excision(), n);
+for (let i = 0; i < n; i++) cut[i] = +(i % 5 === 0);
+assert.equal(api.intervene(1, 0, 0), 0);
+assert(new Int32Array(api.memory.buffer, api.report(), 291)[290] > 0);
+verifyGeometry(96, 8300, last(), 1);
+console.log("V1.2 splats, solid ellipsoids and covariance export passed.");

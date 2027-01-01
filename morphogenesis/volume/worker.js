@@ -5,7 +5,7 @@ self.onmessage = async ({ data }) => {
   try {
     if (!api) {
       const { instance } = await WebAssembly.instantiate(
-        await fetch(new URL("growth.wasm?v=13", import.meta.url)).then((r) =>
+        await fetch(new URL("growth.wasm?v=21", import.meta.url)).then((r) =>
           r.arrayBuffer(),
         ),
         {
@@ -65,7 +65,8 @@ self.onmessage = async ({ data }) => {
         for (let a = 0; a < 3; a++) offset[a] += f[j + a] / (f.length / 13);
     }
     const frames = [],
-      colors = [];
+      colors = [],
+      tensors = [];
     for (let k = 0; k <= 96; k++) {
       const f = read(k).slice();
       for (let j = 0; j < f.length; j += 13) {
@@ -73,6 +74,14 @@ self.onmessage = async ({ data }) => {
         if (growing && k === 96) f[j + 8] = 1 + j / 13;
       }
       frames.push(f);
+      // Symmetric world covariance xx, yy, zz, xy, xz, yz for the same cells.
+      tensors.push(
+        new Float32Array(
+          api.memory.buffer,
+          api.tensors() + k * 24 * (growing ? 4096 : 8300),
+          (6 * f.length) / 13,
+        ).slice(),
+      );
       const c = new Uint8Array(
         api.memory.buffer,
         api.pigments() + k * 8 * (growing ? 4096 : 8300),
@@ -94,8 +103,8 @@ self.onmessage = async ({ data }) => {
       colors.push(out);
     }
     self.postMessage(
-      { frames, colors, growing, bleach: data.bleach },
-      [...frames, ...colors].map((f) => f.buffer),
+      { frames, colors, tensors, growing, bleach: data.bleach },
+      [...frames, ...colors, ...tensors].map((f) => f.buffer),
     );
   } catch (e) {
     self.postMessage({ error: e.message });

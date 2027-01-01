@@ -12,16 +12,17 @@ async function read(path) {
   if (!r.ok) throw new Error("Unable to load " + path);
   return new Uint8Array(await r.arrayBuffer());
 }
-const worker = new Worker(asset("worker.js?v=13"), { type: "module" });
+const worker = new Worker(asset("worker.js?v=21"), { type: "module" });
 let api,
   models,
   opening = false,
   visible = false,
   requestCavity = false;
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-const pigments = new WeakMap();
+const pigments = new WeakMap(),
+  tensors = new WeakMap();
 let bleaching = false;
-const fitOptics = () =>
+const fitOpacity = () =>
   colorMode() === "original" ||
   (isLocal() && key !== "bunny" && $("match").checked);
 const colorMode = () => $("color").value;
@@ -140,23 +141,26 @@ function refresh() {
   }
   for (const b of all("#scenes button")) press(b, b.dataset.key === key);
   $("pigmentControls").hidden = !isLocal();
-  $("matchLabel").hidden = key === "bunny" || mode === "cells";
+  $("matchLabel").hidden = key === "bunny" || mode !== "single";
   $("readout").hidden = isLocal();
   $("displayHint").textContent =
     colorMode() === "state"
       ? "Teal · surface   /   Gold · interior"
       : mode === "cells"
-        ? "Average color near each particle"
-        : "One Gaussian per cell · fitted appearance";
+        ? "One point per cell"
+        : mode === "solid"
+          ? "Each ellipsoid shows the shape used for contact."
+          : "One Gaussian per cell · live shape, fitted color";
   $("tryColor").textContent =
     key === "bunny" ? "Try spots ↗" : "Try local color ↗";
   $("arm").disabled = busy || bleaching;
   if (bleaching)
     $("msg").textContent =
       "Pigments cleared in the uncut tissue. Choose a cut to start a new run.";
+  $("sizeLabel").textContent = mode === "solid" ? "Contour size" : "Splat size";
   $("width").disabled = busy || mode === "cells";
   $("factor").value = (+$("width").value / 100).toFixed(2) + "×";
-  $("export").disabled = busy || mode === "cells";
+  $("export").disabled = busy || mode !== "single";
   $("note").textContent = {
     spots:
       "The teal and gold pattern forms from contacts alone. Switch exchange off to compare. Bleach all resets color on the intact colony at step 384.",
@@ -167,9 +171,7 @@ function refresh() {
     state:
       "Teal indicates high surface activity, gold indicates low activity. A new edge can induce a temporary surface.",
     original:
-      mode === "single"
-        ? "Original fit reads stored appearance fitted to 38 reference views. Local RGB computes pigment during growth. Self-organized spots have no target texture."
-        : "Each particle uses an average of nearby reference colors.",
+      "Original fit uses reference colors. Switch to Local RGB to see cells produce pigment during growth.",
   }[colorMode()];
 }
 function camera() {
@@ -177,8 +179,9 @@ function camera() {
   $("plane").value = -145;
   $("slice").checked = false;
   if (cut === "Cavity") {
-    $("plane").value = 3;
+    $("plane").value = 8;
     $("slice").checked = true;
+    angle = tilt = 0;
   }
   if (cut === "Ear B") angle = 1.2;
   if (cut === "Bucket") angle = 1.28;
@@ -361,10 +364,9 @@ async function startScene(name, initial = false) {
     if ($("color").selectedOptions[0]?.disabled) $("color").value = "state";
     if (!initial) linkToView();
     $("width").value = 100;
-    const [bank, u, fitted, rule, chroma] = await Promise.all([
+    const [bank, u, rule, chroma] = await Promise.all([
       read(name + "/bank.bin"),
-      name === "bunny" ? new Uint8Array() : read(name + "/anchors.bin"),
-      name === "bunny" ? new Uint8Array() : read(name + "/single.bin"),
+      name === "bunny" ? new Uint8Array() : read(name + "/display.bin"),
       name === "bunny" ? new Uint8Array() : read(name + "/pigment.bin"),
       name === "bunny" ? new Uint8Array() : read(name + "/chroma.bin"),
     ]);
@@ -372,10 +374,6 @@ async function startScene(name, initial = false) {
     if (u.length) new Uint8Array(api.memory.buffer, p, u.length).set(u);
     if (api.setLook() < 0) throw Error("Appearance data could not be read");
 
-    if (fitted.length) {
-      const start = api.reserveSingle(fitted.length / 44);
-      new Uint8Array(api.memory.buffer, start, fitted.length).set(fitted);
-    }
     const group = $("cuts");
     group.replaceChildren();
     for (const id of Object.keys(shapes[key])) {
@@ -440,6 +438,9 @@ function prepare(f) {
   if (f === prepared) return;
   const ptr = api.reserveCells(f.length / 13);
   new Float32Array(api.memory.buffer, ptr, f.length).set(f);
+  const cov = tensors.get(f);
+  const t = api.reserveTensors(f.length / 13);
+  new Float32Array(api.memory.buffer, t, cov.length).set(cov);
   api.prepare();
   prepared = f;
 }
@@ -481,7 +482,7 @@ function colorFrame(f) {
 function args() {
   return [
     0,
-    +fitOptics(),
+    +fitOpacity(),
     +$("width").value / 100,
     +$("plane").value / 100,
     +$("slice").checked,
@@ -544,16 +545,11 @@ function draw() {
     const q = playing || rotating || drag ? Math.min(1, 570 / h) : 1;
     const W = Math.round(w * q),
       H = Math.round(h * q);
-    const p = api.render(
-      W,
-      H,
-      W / 2,
-      H * cy,
-      viewScale() * q,
-      angle,
-      tilt,
-      ...config,
-    );
+    const cameraArgs = [W, H, W / 2, H * cy, viewScale() * q, angle, tilt];
+    const p =
+      mode === "solid"
+        ? api.solid(...cameraArgs, ...config.slice(1, 5))
+        : api.render(...cameraArgs, ...config);
     const raw = new Uint8ClampedArray(api.memory.buffer, p, W * H * 4);
     if (layer.width !== W || layer.height !== H) {
       layer.width = W;
@@ -561,8 +557,10 @@ function draw() {
     }
     layerCtx.putImageData(new ImageData(raw, W, H), 0, 0);
     ctx.drawImage(layer, 0, 0, w, h);
-    const shown = api.rendered();
-    label = "<br>" + fmt(shown) + (shown === 1 ? " splat" : " splats");
+    if (mode === "single") {
+      const shown = api.rendered();
+      label = "<br>" + fmt(shown) + (shown === 1 ? " splat" : " splats");
+    }
   } else {
     const p = api.colorBuffer();
     const col = new Float32Array(api.memory.buffer, p, n * 3);
@@ -673,6 +671,8 @@ function play() {
   schedule();
 }
 function example(f) {
+  // Use the exact cell featured in the cavity sequence below.
+  if (key === "bunny" && cut === "Cavity" && !mask[3288]) return 3289;
   const peak = new Float32Array(4097);
   for (const view of f.slice(1, 9))
     for (let i = 0; i < view.length; i += 13)
@@ -730,7 +730,10 @@ worker.onmessage = ({ data }) => {
     }
     return;
   }
-  data.frames.forEach((f, i) => pigments.set(f, data.colors[i]));
+  data.frames.forEach((f, i) => {
+    pigments.set(f, data.colors[i]);
+    tensors.set(f, data.tensors[i]);
+  });
   seriesKey = "";
   series = null;
   if (data.growing) {
@@ -739,6 +742,7 @@ worker.onmessage = ({ data }) => {
     lock();
     if (requestCavity) {
       requestCavity = false;
+      mode = "solid";
       reset("Cavity");
       simulate();
     } else {
@@ -809,7 +813,10 @@ function exportPly() {
   const h = [
     "ply",
     "format binary_little_endian 1.0",
-    "comment Garden of Becoming | " + models[key].label + " | step " + step(),
+    "comment Garden of Becoming | V1.2 | " +
+      models[key].label +
+      " | step " +
+      step(),
     "comment " + models[key].credit,
     "element vertex " + n,
     ...props.map((p) => "property float " + p),
@@ -1022,8 +1029,8 @@ new IntersectionObserver(
 ).observe($("v-stage"));
 async function bootstrap() {
   const [module, list] = await Promise.all([
-    read("splat.wasm?v=12"),
-    read("scenes.json"),
+    read("splat.wasm?v=21"),
+    read("scenes.json?v=21"),
   ]);
   models = JSON.parse(new TextDecoder().decode(list));
   const { instance } = await WebAssembly.instantiate(module, {

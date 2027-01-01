@@ -7,7 +7,7 @@
       0.54
     ],
     "label": "LEGO loader",
-    "credit": "LEGO by Heinzelnisse (CC BY-NC) / NeRF Synthetic, Rishit Dagli 3DGS, adapted to V1.1 cells"
+    "credit": "LEGO by Heinzelnisse (CC BY-NC) / NeRF Synthetic, Rishit Dagli 3DGS, adapted to V1.2 cells"
   },
   "chair": {
     "view": [
@@ -17,7 +17,7 @@
       0.505
     ],
     "label": "Chair",
-    "credit": "Chair by 1DInc (CC0) / NeRF Synthetic, Rishit Dagli 3DGS, adapted to V1.1 cells"
+    "credit": "Chair by 1DInc (CC0) / NeRF Synthetic, Rishit Dagli 3DGS, adapted to V1.2 cells"
   },
   "hotdog": {
     "view": [
@@ -27,7 +27,7 @@
       0.5
     ],
     "label": "Hotdogs",
-    "credit": "Hotdog by erickfree (CC0) / NeRF Synthetic, Rishit Dagli 3DGS, adapted to V1.1 cells"
+    "credit": "Hotdog by erickfree (CC0) / NeRF Synthetic, Rishit Dagli 3DGS, adapted to V1.2 cells"
   },
   "drums": {
     "view": [
@@ -37,7 +37,7 @@
       0.54
     ],
     "label": "Drums",
-    "credit": "Drums by bryanajones (CC BY) / NeRF Synthetic, Rishit Dagli 3DGS, adapted to V1.1 cells"
+    "credit": "Drums by bryanajones (CC BY) / NeRF Synthetic, Rishit Dagli 3DGS, adapted to V1.2 cells"
   },
   "materials": {
     "view": [
@@ -47,16 +47,16 @@
       0.49
     ],
     "label": "Materials",
-    "credit": "Materials by elbrujodelatribu (CC0) / NeRF Synthetic, Rishit Dagli 3DGS, adapted to V1.1 cells"
+    "credit": "Materials by elbrujodelatribu (CC0) / NeRF Synthetic, Rishit Dagli 3DGS, adapted to V1.2 cells"
   },
   "bunny": {
     "view": [
-      0.08,
+      -0.54,
       0.09,
       0.49,
       0.585
     ],
     "label": "Stanford Bunny",
-    "credit": "Stanford University Computer Graphics Laboratory / V1.1 simulation"
+    "credit": "Stanford University Computer Graphics Laboratory / V1.2 simulation"
   }
 }

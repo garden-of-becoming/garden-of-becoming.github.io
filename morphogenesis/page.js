@@ -12,7 +12,7 @@ const lazy = new IntersectionObserver(
   (entries) => {
     if (!entries.some((entry) => entry.isIntersecting)) return;
     lazy.disconnect();
-    import("./volume/lab.js?v=16").catch((error) => {
+    import("./volume/lab.js?v=21").catch((error) => {
       console.error(error);
       document.querySelector("#wait").textContent =
         "Could not load the 3D viewer. Reload to try again.";

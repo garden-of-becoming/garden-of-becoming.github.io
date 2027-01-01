@@ -39,8 +39,8 @@
       crossorigin
     />
     <script type="module" src="study.js?v=9"></script>
-    <link rel="stylesheet" href="volume/volume.css?v=15" />
-    <script type="module" src="page.js?v=3"></script>
+    <link rel="stylesheet" href="volume/volume.css?v=21" />
+    <script type="module" src="page.js?v=4"></script>
   </head>
   <body data-study="v1">
     <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
@@ -355,7 +355,10 @@
       <section id="volume" class="measure" aria-labelledby="volume-title">
         <div class="volume-heading">
           <h2 id="volume-title">Growth in three dimensions</h2>
-          <p>Rotate a colony, look inside it or cut away a piece.</p>
+          <p>
+            Rotate the colony, switch between splats and ellipsoids, or cut away
+            a piece.
+          </p>
         </div>
         <div id="scenes" role="group" aria-label="Choose scene">
           <button data-key="lego">
@@ -418,6 +421,12 @@
                 >
                   Gaussian splats
                 </button>
+                <button
+                  data-mode="solid"
+                  title="A solid contour of each cell’s live Gaussian"
+                >
+                  Ellipsoids
+                </button>
                 <button data-mode="cells">Particles</button>
               </div>
               <label for="color" class="color-choice"
@@ -444,8 +453,9 @@
               >
               <label
                 id="matchLabel"
-                title="Keep the fitted Gaussian widths and opacity while changing only color"
-                ><input type="checkbox" id="match" checked />Match optics</label
+                title="Use the fitted opacity for a color-only comparison"
+                ><input type="checkbox" id="match" checked />Match
+                opacity</label
               ><output
                 id="contrast"
                 title="Standard deviation across cells"
@@ -500,7 +510,7 @@
                 </button>
               </div>
               <div class="control-line">
-                <label for="width">Splat size</label
+                <label for="width" id="sizeLabel">Splat size</label
                 ><input
                   id="width"
                   type="range"
@@ -542,9 +552,9 @@
                 />
               </div>
               <select id="arm" aria-label="Repair rule">
-                <option value="0">V1.1 · Adaptive states</option>
+                <option value="0">Adaptive states</option>
                 <option value="1">Freeze states at cut</option>
-                <option value="2">V1 · Ignore state in budding</option>
+                <option value="2">Ignore state in budding</option>
                 <option value="-1">Disable budding</option>
               </select>
               <p id="msg">Choose a cut or use the brush.</p>
@@ -571,14 +581,17 @@
           <details>
             <summary>Method &amp; credits</summary>
             <p>
-              Growth uses a fitted V1.1 motion rule for each shape. For the five
-              NeRF scenes the single-splat view fits color, shape and opacity to
-              38 views of the reconstruction. Centers stay at the simulated
-              positions. The Bunny uses its local poles and surface activity.
-              Match optics keeps the original Gaussian shapes and opacity while
-              changing only color. Turn it off to derive splats from cell
-              polarity and density. The new pigment signals never feed back into
-              growth. Repairs can be incomplete.
+              In V1.2 each cell carries a 3D Gaussian. Overlap pushes close
+              neighbors apart and pulls more distant neighbors together.
+              Pressure and surface activity reshape the cell. Division favors
+              its long axis. At 1.00×, the splat uses this same shape.
+            </p>
+            <p>
+              Each scene has its own fitted motion rule. For the five NeRF
+              scenes, Original fit uses RGB and opacity calibrated from 38 views
+              with cell shapes held fixed. Local RGB computes color from signals
+              exchanged by neighbors. Match opacity keeps the fitted opacity.
+              The Bunny shows cell state by default. Repairs can be incomplete.
             </p>
             <p>
               Based on
@@ -587,8 +600,7 @@
               <a
                 href="https://huggingface.co/datasets/rishitdagli/nerf-gs-datasets"
                 >3DGS reconstructions collected by Rishit Dagli</a
-              >. Research preview. Each non-Bunny scene uses a fitted motion
-              spline and per-cell Gaussian appearance.
+              >. Research preview.
             </p>
             <p>
               <a href="https://www.blendswap.com/blend/11490"
@@ -803,21 +815,21 @@
             </figure>
           </div>
           <p>
-            The circle follows cell #3100. Teal marks high activity, amber low.
-            A sudden loss of contacts can trigger a repair pulse. During the
-            pulse, active cells are more likely to bud. The parent survives and
-            each bud inherits its state.
+            The circle follows cell #3289. The exposed cell flattens and turns
+            teal. As the gap closes, it rounds out and turns amber. Losing
+            contacts can trigger budding. A bud receives half its parent’s
+            volume.
           </p>
           <button id="replayCavity">Try this cut on the Bunny ↗</button>
           <details class="notes">
             <summary>What the controls test</summary>
             <p>
               Freeze states to hold each survivor at its pre-cut activity.
-              Disable budding to leave the cavity open. In 12 Bunny runs, mean
-              overlap inside the wound at +192 steps was 99.8% with adaptive
-              states, 44.7% with frozen states and 24.5% without budding. We
-              compare occupied volume against an uncut run from the same seed.
-              Ear cuts were harder to restore.
+              Disable budding to leave the cavity open. In 12 V1.2 Bunny runs,
+              mean overlap inside the cavity at +192 steps was 99.85% with
+              adaptive states and 23.82% without budding. We compare occupied
+              volume against an uncut run from the same seed. Ear cuts were
+              harder to restore.
             </p>
             <p>
               The motion response is fitted separately for each shape. Three

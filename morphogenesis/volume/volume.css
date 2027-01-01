@@ -153,6 +153,7 @@
   padding: 14px 18px;
 }
 #volume .volume-bar {
+  flex-wrap: wrap;
   border-bottom: 1px solid var(--line);
 }
 #volume .tabs {
@@ -760,4 +761,13 @@
 }
 #color-study .notes p {
   padding-bottom: 6px;
+}
+@media (max-width: 650px) {
+  #volume #views {
+    width: 100%;
+  }
+  #volume #views button {
+    flex: 1 auto;
+    white-space: nowrap;
+  }
 }
