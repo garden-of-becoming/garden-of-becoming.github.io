@@ -138,7 +138,7 @@
 #volume #lab3d {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 310px;
-  background: #0b1728;
+  background: var(--night);
   border: 1px solid var(--line);
   border-radius: 15px;
   overflow: hidden;
@@ -193,7 +193,7 @@
   position: relative;
   flex: 1;
   min-height: 510px;
-  background: radial-gradient(ellipse at 54% 47%, #152738, #081424 73%);
+  background: var(--night);
 }
 #volume canvas {
   display: block;
@@ -250,7 +250,7 @@
   display: grid;
   place-items: center;
   z-index: 2;
-  background: #081423c7;
+  background: #000d;
   padding: 18px;
   text-align: center;
 }
@@ -621,7 +621,7 @@
   align-items: center;
   gap: 18px;
   padding: 9px 18px;
-  background: #0a1c2d;
+  background: var(--night);
   border-bottom: 1px solid var(--line);
   color: var(--quiet);
   font-size: 13px;
@@ -676,9 +676,6 @@
 }
 #volume .chemistry button:hover {
   background: #163342;
-}
-#volume #readout {
-  background: #0a1c2d;
 }
 #volume #displayHint {
   color: #a7bed8;

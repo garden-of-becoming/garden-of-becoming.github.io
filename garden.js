@@ -1,6 +1,6 @@
 "use strict";
 const el = (id) => document.getElementById(id);
-const { Attractor, Reaction, Flock, sky } = Garden;
+const { Attractor, Reaction, Flock } = Garden;
 const studies = [
   {
     name: "De Jong attractor",
@@ -289,11 +289,5 @@ reduce.addEventListener("change", (e) => {
 });
 interact(field, () => hero);
 interact(sample, () => focus);
-sky();
 control(el("pauseHero"), paused);
 select(0);
-let pending;
-window.addEventListener("resize", () => {
-  clearTimeout(pending);
-  pending = setTimeout(sky, 170);
-});

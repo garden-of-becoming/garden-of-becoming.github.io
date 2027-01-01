@@ -28,7 +28,7 @@
 }
 .bench {
   border: 1px solid #29415a;
-  background: #0b182a;
+  background: var(--night);
   border-radius: 15px;
   padding: 24px;
   margin: 25px 0 16px;
@@ -70,7 +70,7 @@
   position: relative;
   overflow: hidden;
   border-radius: 10px;
-  background: #061020;
+  background: var(--night);
   border: 1px solid #23364c;
 }
 #contactField {
@@ -163,7 +163,7 @@
   gap: 16px;
 }
 .plots > div {
-  background: #081322;
+  background: var(--night);
   padding: 14px 16px 9px;
   border-radius: 8px;
 }
@@ -213,7 +213,7 @@
 #effects button,
 #outlines button {
   border: 1px solid #24364e;
-  background: #0a1629;
+  background: var(--night);
   border-radius: 12px;
   cursor: pointer;
   color: #daebfc;

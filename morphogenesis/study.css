@@ -11,8 +11,6 @@
   display: none !important;
 }
 body {
-  background:
-    radial-gradient(ellipse 74% 980px at 48% 6%, #101e39, transparent), #060b1b;
   color: #e7edf7;
   line-height: 1.6;
 }
@@ -95,22 +93,8 @@ h1 em {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  background: radial-gradient(ellipse at center, #132942, #09162c 53%, #060e20);
+  background: var(--night);
   position: relative;
-}
-.tissue::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(circle at 50%, #bad9ff26 0.8px, transparent 1px) 0
-    0/32px 32px;
-  mask-image: radial-gradient(
-    ellipse at center,
-    transparent 20%,
-    #000 70%,
-    transparent
-  );
 }
 .bar {
   padding: 16px 22px;
@@ -307,12 +291,12 @@ canvas {
   place-content: center;
   text-align: center;
   padding: 40px;
-  background: #081328ba;
+  background: #000d;
   color: var(--ice);
 }
 aside {
   border-left: 1px solid var(--edge);
-  background: #0a1326;
+  background: var(--night);
   position: relative;
   min-width: 0;
 }
@@ -466,7 +450,7 @@ input[type="range"] {
   padding-inline: 21px;
 }
 .timeline {
-  background: #0e192e;
+  background: var(--night);
   border: 1px solid #30425b;
   border-top: none;
   padding: 16px 25px;
@@ -583,7 +567,7 @@ dialog {
   min-width: 0;
   min-height: 410px;
   height: min(68svh, 700px);
-  background: #060c1b;
+  background: var(--night);
   border-radius: 10px;
   overflow: hidden;
 }
@@ -640,9 +624,6 @@ dialog {
   border-top: 1px solid var(--line);
   padding-block: clamp(80px, 9vw, 148px);
 }
-#model {
-  background: #081126;
-}
 .prose {
   width: min(84%, 1080px);
   margin: auto;
@@ -666,7 +647,7 @@ dialog {
   aspect-ratio: 1;
   cursor: crosshair;
   touch-action: pan-y;
-  background: radial-gradient(ellipse, #132640, #081126 71%);
+  background: var(--night);
 }
 .scope-readout {
   font-size: 14px;
@@ -1219,7 +1200,7 @@ footer a:not(.home) svg {
   border: 1px solid var(--edge);
   overflow: hidden;
   border-radius: 12px;
-  background: radial-gradient(ellipse at 65% 60%, #142942, #071023 80%);
+  background: var(--night);
 }
 .splitHead {
   display: grid;
@@ -1325,7 +1306,7 @@ footer a:not(.home) svg {
   border-radius: 28px;
 }
 .sourceFrame {
-  background: #09142a;
+  background: var(--night);
   border: 1px solid var(--edge);
   border-radius: 12px;
   overflow: hidden;
@@ -1361,7 +1342,7 @@ footer a:not(.home) svg {
   overflow: auto;
   margin: 0;
   padding: 18px 24px;
-  background: #050e1f;
+  background: var(--night);
   color: #cfddf1;
   tab-size: 4;
 }
@@ -1400,7 +1381,6 @@ footer a:not(.home) svg {
   --edge: #25354b;
 }
 body {
-  background: #080f1e;
   color: #e2ebf6;
 }
 header.measure {
@@ -1483,21 +1463,6 @@ h1 {
 }
 .workspace {
   min-height: clamp(490px, 64svh, 720px);
-}
-.tissue {
-  background: radial-gradient(
-    ellipse at 50% 47%,
-    #12283c,
-    #091627 62%,
-    #081222 95%
-  );
-}
-.tissue::before {
-  opacity: 0.68;
-}
-#side,
-.timeline {
-  background: #0c1729;
 }
 .bar {
   padding: 16px 20px 8px;
@@ -1613,7 +1578,7 @@ dialog .sidehead h2 {
   border-top: 1px solid var(--edge);
 }
 #model {
-  background: #0a1425;
+  background: var(--night);
 }
 .chapterHead,
 .resultFoot,
@@ -1748,9 +1713,6 @@ dialog .sidehead h2 {
 }
 .scope {
   max-width: 410px;
-}
-#neighbors {
-  background: radial-gradient(ellipse, #13263b, transparent 70%);
 }
 .readings {
   font-size: 14px;
@@ -2277,7 +2239,7 @@ button.figure-link {
 }
 #motionTrace {
   border-radius: 10px;
-  background: #081222;
+  background: var(--night);
   mask-image: linear-gradient(
     to right,
     transparent,
@@ -2455,7 +2417,7 @@ button.figure-link {
   height: 100%;
 }
 .loopback span {
-  background: #0a1425;
+  background: var(--night);
   padding: 0 13px;
   position: relative;
   top: 5px;

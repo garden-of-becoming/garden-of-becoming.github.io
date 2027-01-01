@@ -15,37 +15,6 @@
     ctx.fillStyle = g;
     ctx.fillRect(x - r, y - r, r * 2, r * 2);
   }
-  function sky() {
-    const el = document.querySelector("#sky"),
-      ctx = el.getContext("2d");
-    const ratio = Math.min(devicePixelRatio, 1.7),
-      w = el.clientWidth,
-      h = el.clientHeight;
-    el.width = w * ratio;
-    el.height = h * ratio;
-    ctx.scale(ratio, ratio);
-    const random = rng(461);
-    for (let k = 0; k < Math.round((w * h) / 1200); k++) {
-      const x = w * random(),
-        y = h * random(),
-        r = 0.24 + 0.73 * random() ** 4,
-        light = random() ** 4;
-      ctx.fillStyle = "rgba(177,207,244," + (0.11 + light * 0.59) + ")";
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, tau);
-      ctx.fill();
-    }
-    for (let k = 0; k < (w * h) / 56000; k++) {
-      const x = w * random(),
-        y = h * random(),
-        r = 0.52 + random() * 0.67;
-      glow(ctx, x, y, r * 7, 0.22);
-      ctx.fillStyle = "#cee6ffe3";
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, tau);
-      ctx.fill();
-    }
-  }
   const orbit = [1.66, -2.39, 2.14, -1.03, -0.41];
   // Accumulate the occupation measure of a changing De Jong map.
   class Attractor {
@@ -500,5 +469,5 @@
       this.draw();
     }
   }
-  window.Garden = { Attractor, Reaction, Flock, sky };
+  window.Garden = { Attractor, Reaction, Flock };
 })();
