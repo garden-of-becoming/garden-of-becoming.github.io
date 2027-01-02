@@ -992,6 +992,7 @@ async function boot() {
       thumbs,
       new Float32Array(await cache.get(initialIndex)),
       async (index, arm, cut = false) => {
+        if ($("experiment").hidden) $("show2d").click();
         for (const opt of $("scenario").options) opt.disabled = false;
         $("scenario").value = arm;
         $("view").value = "pigment";

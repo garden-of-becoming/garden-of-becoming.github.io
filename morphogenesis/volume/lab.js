@@ -1,3 +1,4 @@
+import { Pedigree, createTree } from "./lineage.js?v=1";
 const $ = (id) => document.getElementById(id),
   all = (s) => Array.from(document.querySelectorAll(s));
 const controls = () =>
@@ -12,14 +13,16 @@ async function read(path) {
   if (!r.ok) throw new Error("Unable to load " + path);
   return new Uint8Array(await r.arrayBuffer());
 }
-const worker = new Worker(asset("worker.js?v=21"), { type: "module" });
+const worker = new Worker(asset("worker.js?v=22"), { type: "module" });
 let api,
   models,
   opening = false,
   visible = false,
   requestCavity = false;
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-const pigments = new WeakMap(),
+const recordIds = new WeakMap(),
+  pedigrees = new WeakMap(),
+  pigments = new WeakMap(),
   tensors = new WeakMap();
 let bleaching = false;
 const fitOpacity = () =>
@@ -27,7 +30,8 @@ const fitOpacity = () =>
   (isLocal() && key !== "bunny" && $("match").checked);
 const colorMode = () => $("color").value;
 let preferredColor = "original";
-function linkToView() {
+export function linkToView() {
+  if ($("volume").hidden || !models) return;
   if (location.protocol === "file:") return;
   const url = new URL(location.href);
   url.hash = "volume";
@@ -38,6 +42,7 @@ function linkToView() {
   if (isLocal() && !$("match").checked) url.searchParams.set("optics", "local");
   else url.searchParams.delete("optics");
   history.replaceState(null, "", url);
+  document.querySelector(".skip").href = url.search + "#volume";
 }
 const isLocal = () => ["local", "previous", "spots"].includes(colorMode());
 const channel = () => {
@@ -101,6 +106,7 @@ let key = "lego",
   stroke,
   drag,
   hover,
+  tracked = 0,
   focus = 0,
   trace = [],
   prepared = null,
@@ -187,13 +193,40 @@ function camera() {
   if (cut === "Bucket") angle = 1.28;
   if (cut === "Left tread") angle = -1.28;
 }
+const tree = createTree({
+  scene: () => key,
+  stop: () => {
+    pause();
+    rotate(false);
+  },
+  pick: (id) => {
+    if (busy) return;
+    pause();
+    rotate(false);
+    selectCell(id === 1 ? 0 : id);
+    draw();
+  },
+  reveal: () => {
+    $("whole").click();
+    canvas.scrollIntoView({ block: "center" });
+  },
+  seek: (t) => {
+    $("timeline").value = branch ? (t - 384) / 2 : t / 4;
+    $("timeline").oninput();
+    canvas.scrollIntoView({ block: "center" });
+  },
+});
 function selectCell(id, example = false) {
-  focus = id;
+  tracked = id;
   auto = example;
+  traceCell(id);
+}
+function traceCell(id) {
+  focus = id;
   trace = frames.map((f) => {
     let s = 0;
     for (let i = 0; i < f.length; i += 13) {
-      if (id && f[i + 8] === id) return f[i + 7];
+      if (id && recordIds.get(f)[i / 13] === id) return f[i + 7];
       s += f[i + 7];
     }
     return id ? NaN : s / (f.length / 13);
@@ -216,7 +249,7 @@ function colorGraph(g, r, w, h, k, X, Y) {
           sq = 0;
         for (let j = 0; j < f.length / 13; j++) {
           const value = colors[14 * j + source + ch] / 255;
-          if (focus && f[j * 13 + 8] === focus) return value;
+          if (focus && recordIds.get(f)[j] === focus) return value;
           sum += value;
           sq += value * value;
         }
@@ -344,8 +377,8 @@ function graph() {
     ? branch
       ? (auto ? "Example near the wound. " : "") +
         "Early steps are expanded. Select a cell to trace its state."
-      : "Activity at step 384. Cut the tissue to follow a response."
-    : "Select a cell at maturity or after a cut to inspect its surface activity.";
+      : "Surface activity during growth."
+    : "Select a cell in 3D or pick a branch in the tree.";
 }
 async function startScene(name, initial = false) {
   try {
@@ -517,7 +550,7 @@ function projection(f, plane, slab) {
       d,
       i / 13,
       f[i + 7],
-      f[i + 8],
+      recordIds.get(f)[i / 13],
     ]);
   }
 }
@@ -525,12 +558,18 @@ const layer = document.createElement("canvas"),
   layerCtx = layer.getContext("2d");
 const palette = (e) => [247 - 139 * e, 162 + 63 * e, 74 + 134 * e];
 function draw() {
-  if (!frames || busy) return;
+  if (!frames || busy || $("volume").hidden) return;
   const f = frames[at()],
     n = f.length / 13,
     w = canvas.width,
     h = canvas.height;
   if (!w || !h) return;
+  const model = pedigrees.get(frames);
+  const tNow = step();
+  let shown = tracked || 1;
+  while (shown > model.frames[tNow].total) shown = model.nodes[shown].parent;
+  if (shown !== (focus || 1)) traceCell(shown === 1 ? 0 : shown);
+  const census = tree(model, tNow, shown);
   prepare(f);
   colorFrame(f);
   const config = args();
@@ -596,7 +635,18 @@ function draw() {
     ctx.lineWidth = line;
     ctx.stroke();
   }
-  const t = focus && points.find((pt) => pt[6] === focus);
+  if (shown !== 1 && census.live[shown] > 0) {
+    ctx.beginPath();
+    ctx.fillStyle = "#ffcd6e";
+    for (const [x, y, D, , , , id] of points) {
+      if (!census.family[id] || id === shown) continue;
+      const radius = Math.max(1.8, D * 0.012);
+      ctx.moveTo(x + radius, y);
+      ctx.arc(x, y, radius, 0, 2 * Math.PI);
+    }
+    ctx.fill();
+  }
+  const t = shown !== 1 && points.find((pt) => pt[6] === shown);
   if (t) {
     ring(t[0], t[1], t[2] * 0.042, "#041022", 5);
     ring(t[0], t[1], t[2] * 0.042, "#ffffff", 2);
@@ -672,7 +722,9 @@ function play() {
 }
 function example(f) {
   // Use the exact cell featured in the cavity sequence below.
-  if (key === "bunny" && cut === "Cavity" && !mask[3288]) return 3289;
+  // 3288 is the zero-based mature row, distinct from the birth ID.
+  if (key === "bunny" && cut === "Cavity" && !mask[3288])
+    return recordIds.get(base[96])[3288];
   const peak = new Float32Array(4097);
   for (const view of f.slice(1, 9))
     for (let i = 0; i < view.length; i += 13)
@@ -710,7 +762,7 @@ function example(f) {
       id = p[i + 8];
     }
   }
-  return id;
+  return id ? recordIds.get(p)[id - 1] : 0;
 }
 function simulate(bleach = false) {
   if (busy || (!bleach && $("go").disabled)) return;
@@ -718,6 +770,8 @@ function simulate(bleach = false) {
   rotate(false);
   tool(false);
   lock(bleach ? "Restoring pigment…" : "Simulating 192 steps after excision…");
+  if (!visible && !$("volume").hidden)
+    $("v-stage").scrollIntoView({ block: "center", behavior: "instant" });
   worker.postMessage({ mask, arm: bleach ? 0 : +$("arm").value, bleach });
 }
 worker.onmessage = ({ data }) => {
@@ -731,9 +785,14 @@ worker.onmessage = ({ data }) => {
     return;
   }
   data.frames.forEach((f, i) => {
+    recordIds.set(f, data.ids[i]);
     pigments.set(f, data.colors[i]);
     tensors.set(f, data.tensors[i]);
   });
+  pedigrees.set(
+    data.frames,
+    new Pedigree(data.records, data.growing ? 384 : 576),
+  );
   seriesKey = "";
   series = null;
   if (data.growing) {
@@ -764,7 +823,7 @@ worker.onmessage = ({ data }) => {
   }
   const id = bleaching
     ? 0
-    : branch && focus && focus <= 4096
+    : branch && focus && recordIds.get(base[96]).includes(focus)
       ? focus
       : example(data.frames);
   frames = data.frames;
@@ -1003,6 +1062,16 @@ function syncVisibility() {
   schedule();
 }
 document.addEventListener("visibilitychange", syncVisibility);
+document.addEventListener("dimensionchange", () => {
+  if ($("volume").hidden) {
+    visible = false;
+    syncVisibility();
+  } else
+    requestAnimationFrame(() => {
+      fit();
+      draw();
+    });
+});
 const observer = new ResizeObserver(() => {
   fit();
   draw();
@@ -1022,7 +1091,8 @@ $("replayCavity").onclick = () => {
 };
 new IntersectionObserver(
   ([e]) => {
-    visible = e.isIntersecting && e.intersectionRatio >= 0.4;
+    visible =
+      !$("volume").hidden && e.isIntersecting && e.intersectionRatio >= 0.4;
     syncVisibility();
   },
   { threshold: [0, 0.4] },

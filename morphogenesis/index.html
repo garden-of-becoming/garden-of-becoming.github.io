@@ -30,7 +30,7 @@
     <link rel="icon" href="../assets/mark.png" />
     <link rel="stylesheet" href="../site.css?v=8" />
     <link rel="stylesheet" href="study.css?v=7" />
-    <link rel="stylesheet" href="v1/v1.css?v=3" />
+    <link rel="stylesheet" href="v1/v1.css?v=4" />
     <link
       rel="preload"
       href="../assets/fonts/Manrope.woff2"
@@ -38,9 +38,8 @@
       type="font/woff2"
       crossorigin
     />
-    <script type="module" src="study.js?v=9"></script>
-    <link rel="stylesheet" href="volume/volume.css?v=22" />
-    <script type="module" src="page.js?v=4"></script>
+    <script type="module" src="study.js?v=10"></script>
+    <script type="module" src="page.js?v=5"></script>
   </head>
   <body data-study="v1">
     <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
@@ -106,8 +105,14 @@
         Becoming</a
       >
       <nav aria-label="Study">
-        <a href="#top">2D growth</a>
-        <a href="#volume">3D growth</a>
+        <div class="dimensions" role="group" aria-label="Growth model">
+          <button id="show2d" aria-controls="experiment" aria-pressed="true">
+            2D
+          </button>
+          <button id="show3d" aria-controls="volume" aria-pressed="false">
+            3D
+          </button>
+        </div>
         <a href="#model">Mechanism</a>
         <a href="#evidence">Evidence</a>
       </nav>
@@ -115,7 +120,7 @@
     <main>
       <section class="head measure">
         <h1>Programmatic Morphogenesis</h1>
-        <div class="picker" aria-label="Specimens">
+        <div class="picker" id="picker2d" aria-label="Specimens">
           <div id="favorites"></div>
           <button
             id="choose"
@@ -352,19 +357,17 @@
         <noscript>Turn on JavaScript to grow and inspect the tissue.</noscript>
       </section>
 
-      <section id="volume" class="measure" aria-labelledby="volume-title">
-        <div class="volume-heading">
-          <h2 id="volume-title">Growth in three dimensions</h2>
-          <p>
-            Rotate the colony, switch between splats and ellipsoids, or cut away
-            a piece.
-          </p>
-        </div>
+      <section
+        id="volume"
+        class="measure"
+        aria-label="3D growth and lineage"
+        hidden
+      >
         <div id="scenes" role="group" aria-label="Choose scene">
           <button data-key="lego">
             <img
               loading="lazy"
-              src="volume/lego/thumb.webp"
+              data-src="volume/lego/thumb.webp"
               width="56"
               height="56"
               alt=""
@@ -372,7 +375,7 @@
           ><button data-key="chair">
             <img
               loading="lazy"
-              src="volume/chair/thumb.webp"
+              data-src="volume/chair/thumb.webp"
               width="56"
               height="56"
               alt=""
@@ -380,7 +383,7 @@
           ><button data-key="hotdog">
             <img
               loading="lazy"
-              src="volume/hotdog/thumb.webp"
+              data-src="volume/hotdog/thumb.webp"
               width="56"
               height="56"
               alt=""
@@ -388,7 +391,7 @@
           ><button data-key="drums">
             <img
               loading="lazy"
-              src="volume/drums/thumb.webp"
+              data-src="volume/drums/thumb.webp"
               width="56"
               height="56"
               alt=""
@@ -396,7 +399,7 @@
           ><button data-key="materials">
             <img
               loading="lazy"
-              src="volume/materials/thumb.webp"
+              data-src="volume/materials/thumb.webp"
               width="56"
               height="56"
               alt=""
@@ -404,7 +407,7 @@
           ><button data-key="bunny">
             <img
               loading="lazy"
-              src="volume/bunny/thumb.webp"
+              data-src="volume/bunny/thumb.webp"
               width="56"
               height="56"
               alt=""
@@ -497,7 +500,53 @@
               /><output id="v-step">Step 384</output>
             </div>
           </article>
-          <aside>
+          <aside class="lineage-side">
+            <div class="pair">
+              <h3>Lineage tree</h3>
+              <button
+                id="v-expand"
+                aria-label="Expand 3D lineage tree"
+                title="Expand tree"
+              >
+                <svg class="icon"><use href="#expand" /></svg>
+              </button>
+            </div>
+            <div class="v-tree-box">
+              <canvas
+                id="v-mini"
+                aria-label="Select a branch to highlight its descendants in 3D"
+              ></canvas>
+            </div>
+            <div class="key">
+              <span>Living</span><span>Lost</span><span>Cut</span>
+            </div>
+            <div id="v-selected" class="detail"></div>
+            <div class="pair">
+              <button id="v-branch">Explore tree</button>
+              <button
+                class="volume-quiet"
+                id="v-csv"
+                title="Export 3D lineage CSV"
+              >
+                <svg class="icon"><use href="#download" /></svg> CSV
+              </button>
+            </div>
+            <hr />
+            <section>
+              <div class="pair">
+                <h3 id="v-name">Mean surface activity</h3>
+                <output id="current"></output>
+              </div>
+              <canvas
+                id="v-trace"
+                aria-label="History of internal state from 0 to 1"
+              ></canvas>
+              <p id="caption">
+                Select a cell or a branch to trace its history.
+              </p>
+            </section>
+          </aside>
+          <div class="volume-controls">
             <section>
               <div class="pair">
                 <h3>Rendering</h3>
@@ -534,7 +583,7 @@
                 ><span>View only</span>
               </div>
             </section>
-            <hr />
+
             <section>
               <div class="pair">
                 <h3>Injury at step 384</h3>
@@ -560,21 +609,7 @@
               <p id="msg">Choose a cut or use the brush.</p>
               <button id="go" disabled>Cut &amp; simulate</button>
             </section>
-            <hr />
-            <section>
-              <div class="pair">
-                <h3 id="v-name">Mean surface activity</h3>
-                <output id="current"></output>
-              </div>
-              <canvas
-                id="v-trace"
-                aria-label="History of internal state from 0 to 1"
-              ></canvas>
-              <p id="caption">
-                Select a cell at maturity or after a cut to trace its state.
-              </p>
-            </section>
-          </aside>
+          </div>
         </div>
         <div class="volume-notes">
           <p id="note"></p>
@@ -774,7 +809,7 @@
           </details>
         </div>
       </section>
-      <section class="chapter learn" id="color-study">
+      <section class="chapter learn" id="color-study" hidden>
         <div class="prose">
           <h2>How does a cell find the surface?</h2>
           <p>
@@ -786,7 +821,7 @@
             <figure>
               <img
                 loading="lazy"
-                src="volume/before.webp"
+                data-src="volume/before.webp"
                 width="432"
                 height="432"
                 alt="New cavity bordered by amber interior cells"
@@ -796,7 +831,7 @@
             <figure>
               <img
                 loading="lazy"
-                src="volume/exposed.webp"
+                data-src="volume/exposed.webp"
                 width="432"
                 height="432"
                 alt="The same cell turns teal along the edge of the opening"
@@ -806,7 +841,7 @@
             <figure>
               <img
                 loading="lazy"
-                src="volume/closed.webp"
+                data-src="volume/closed.webp"
                 width="432"
                 height="432"
                 alt="The cavity has filled and the cell returns to amber"
@@ -815,7 +850,7 @@
             </figure>
           </div>
           <p>
-            The circle follows cell #3289. The exposed cell flattens and turns
+            The circle follows cell #5918. The exposed cell flattens and turns
             teal. As the gap closes, it rounds out and turns amber. Losing
             contacts can trigger budding. A bud receives half its parent’s
             volume.
@@ -900,36 +935,84 @@
             does not penalize overgrowth.
           </p>
           <h2>How is a rule fitted?</h2>
-          <div class="fitSteps">
-            <div>
-              <h3>Calibrate</h3>
-              <p>
-                Grow neutral colonies. Record each particle’s signals and
-                displacement.
-              </p>
+          <figure id="fitDemo" aria-label="Fitting a five-lobed shape">
+            <div class="fitSteps">
+              <section>
+                <h3>Calibrate</h3>
+                <canvas
+                  id="fitCloud"
+                  width="540"
+                  height="440"
+                  aria-label="Neutral colony at step 100, colored by one internal signal. Tap a cell or use the left and right arrow keys to select one."
+                ></canvas>
+                <p>Record positions and signals. Tap a cell to follow it.</p>
+              </section>
+              <section>
+                <h3>Fit motion</h3>
+                <canvas
+                  id="fitFlow"
+                  width="540"
+                  height="440"
+                  aria-label="Arrows show the displacement predicted by the fitted rule against the target outline"
+                ></canvas>
+                <p>
+                  Fit motion to the outline. Gold marks your cell’s movement.
+                </p>
+              </section>
+              <section class="fit-result">
+                <h3>Test and revise</h3>
+                <canvas
+                  id="fitMask"
+                  width="540"
+                  height="440"
+                  aria-label="Simulated and target areas at step 352"
+                ></canvas>
+                <div class="fit-readout">
+                  <output id="fitScore" for="fitPass"></output>
+                  <div class="fit-key">
+                    <span>Overlap</span><span>Missing</span><span>Extra</span>
+                  </div>
+                </div>
+              </section>
             </div>
-            <div>
-              <h3>Fit</h3>
-              <p>
-                Match particles to a target silhouette. Fit motion as a function
-                of h. Fit a separate color response for the full-color examples.
-              </p>
+            <div class="fit-controls">
+              <button id="fitPlay" type="button" disabled>Replay</button>
+              <input
+                id="fitPass"
+                type="range"
+                min="0"
+                max="5"
+                value="0"
+                aria-label="Fitting round"
+                disabled
+              />
+              <output id="fitRound" for="fitPass">Initial fit</output>
             </div>
-            <div>
-              <h3>Test and revise</h3>
-              <p>
-                Grow again from one cell. Use errors across runs to adjust the
-                response. Freeze it before testing new seeds.
-              </p>
-            </div>
-          </div>
-          <p class="note">
-            We use simulation feedback and numerical fitting. Each shape has its
-            own coefficients. During growth cells consult neither a target image
-            nor the lineage tree. The 2D and 3D models illustrate possible
-            mechanisms. They have not been validated against biological
-            development.
-          </p>
+            <figcaption>
+              Each round starts from one cell. Drag to see how correcting the
+              motion rule changes the fit.
+            </figcaption>
+          </figure>
+          <details class="math">
+            <summary>What is measured?</summary>
+            <p>
+              The first panel shows one of ten neutral colonies at step 100.
+              Color represents one of its two internal signals. Arrows sample
+              the motion rule evaluated on those signals. Each correction uses
+              shape errors from eight runs at step 352.
+            </p>
+            <p>
+              The last panel shows one fitting run, seed 1000. IoU is the area
+              shared by the target and the grown shape divided by their combined
+              area. We freeze the rule before testing fresh seeds. Full-color
+              examples also have a separate fitted pigment response.
+            </p>
+            <p>
+              Each target has its own coefficients. During growth, cells have no
+              access to the target or the lineage tree. These simulations have
+              not been validated against biological development.
+            </p>
+          </details>
           <p class="links">
             Heuristic Learning &nbsp;
             <a href="https://trinkle23897.github.io/beating-neural-nets/"

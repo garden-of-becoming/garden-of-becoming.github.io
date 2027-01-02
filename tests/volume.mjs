@@ -1,5 +1,6 @@
 // Same cells and random streams for both pigment histories and the re-growth arms.
 import assert from "node:assert/strict";
+import { Pedigree } from "../morphogenesis/volume/lineage.js";
 import { readFileSync } from "node:fs";
 const load = (path) =>
   readFileSync(new URL("../morphogenesis/volume/" + path, import.meta.url));
@@ -42,6 +43,57 @@ mem(api.opticsRule(), 36537).set(load("lego/chroma.bin"));
 assert.equal(api.develop(25001, 2), 0);
 const n = new Int32Array(api.memory.buffer, api.report(), 97)[96];
 assert.equal(n, 4091);
+// The observer records all events, including divisions skipped by playback.
+function verifyHistory(repair) {
+  const rows = new Uint32Array(
+    api.memory.buffer,
+    api.lineage(),
+    5 * api.lineageCount(),
+  ).slice();
+  const tree = new Pedigree(rows, repair ? 576 : 384);
+  const stride = repair ? 8300 : 4096;
+  const log = new Int32Array(
+    api.memory.buffer,
+    api.report(),
+    repair ? 291 : 97,
+  );
+  for (let k = 0; k <= 96; k++) {
+    const t = repair ? 384 + 2 * k : 4 * k;
+    const count = log[repair ? 3 * k : k];
+    const ids = new Uint32Array(
+      api.memory.buffer,
+      api.cellIds() + 4 * k * stride,
+      count,
+    );
+    assert.equal(new Set(ids).size, count);
+    assert.equal(tree.census(t, 1).live[1], count);
+    for (const id of ids) {
+      const node = tree.nodes[id];
+      assert(node.born <= t && node.end > t);
+    }
+  }
+  for (const node of tree.nodes.slice(1)) {
+    if (node.fate === "division") {
+      assert.equal(node.children.length, 2);
+      for (const id of node.children)
+        assert.equal(tree.nodes[id].born, node.end);
+    }
+    if (node.bud) {
+      const parent = tree.nodes[node.parent];
+      assert(
+        node.born > 384 && parent.born < node.born && parent.end > node.born,
+      );
+    }
+  }
+  assert.equal(
+    tree.csv(0),
+    "id,parent,generation,born,end,fate,origin\n1,,0,0,,alive,founder\n",
+  );
+  return tree;
+}
+const original = verifyHistory(false);
+assert.equal(original.nodes.length, 8192);
+assert.equal(original.nodes.filter((n) => n?.fate === "death").length, 5);
 const colors = (step, stride, count) =>
   mem(api.localColors() + 6 * step * stride, 6 * count);
 const mature = colors(96, 4096, n);
@@ -166,4 +218,16 @@ for (let i = 0; i < n; i++) cut[i] = +(i % 5 === 0);
 assert.equal(api.intervene(1, 0, 0), 0);
 assert(new Int32Array(api.memory.buffer, api.report(), 291)[290] > 0);
 verifyGeometry(96, 8300, last(), 1);
+const repaired = verifyHistory(true);
+assert.equal(
+  repaired.nodes.filter((n) => n?.fate === "cut").length,
+  Math.ceil(n / 5),
+);
+assert.equal(
+  repaired.nodes.filter((n) => n?.bud).length,
+  new Int32Array(api.memory.buffer, api.report(), 291)[290],
+);
+assert.equal(repaired.csv(380), original.csv(380));
+assert(!repaired.csv(384).includes(",bud\n"));
+console.log("3D fission, death, excision, buds and all 194 censuses passed.");
 console.log("V1.2 splats, solid ellipsoids and covariance export passed.");

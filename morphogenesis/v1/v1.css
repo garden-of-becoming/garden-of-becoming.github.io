@@ -261,19 +261,154 @@
 .repairButtons button {
   color: var(--life);
 }
+#fitDemo {
+  margin: 28px 0 20px;
+}
 .fitSteps {
-  grid-template-columns: repeat(3, 1fr);
-  margin: 24px 0;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(14px, 3vw, 42px);
 }
 .fitSteps h3 {
-  border-bottom: 1px solid #335570;
-  padding-bottom: 13px;
-  color: #b2d8ed;
+  color: #c2dcef;
 }
-.fitSteps > div:not(:last-child) h3:after {
+.fitSteps section:not(:last-child) h3::after {
   float: right;
   content: "→";
   color: var(--life);
+}
+.fitSteps canvas {
+  width: 100%;
+  height: auto;
+  display: block;
+  margin: 14px 0;
+}
+#fitCloud {
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+.fitSteps p,
+#fitDemo figcaption {
+  font:
+    400 14px/1.6 Manrope,
+    sans-serif;
+  letter-spacing: 0;
+  color: #a9bfd1;
+  margin: 0;
+}
+#fitScore {
+  color: #dff9ee;
+  font-size: 21px;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.fit-readout {
+  line-height: 1.4;
+}
+.fit-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  font-size: 12px;
+  color: #c1d0df;
+  margin-top: 5px;
+}
+.fit-key span:before {
+  content: "";
+  background: #60cdb5;
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 5px;
+}
+.fit-key span:nth-child(2):before {
+  background: #ffb77c;
+}
+.fit-key span:nth-child(3):before {
+  background: #b098f2;
+}
+.fit-controls {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin: 22px 0 10px;
+  border-top: 1px solid var(--edge);
+  padding-top: 18px;
+}
+#fitPlay {
+  min-width: 76px;
+  border: 1px solid #395360;
+  color: var(--life);
+  padding: 7px 12px;
+  border-radius: 8px;
+  font:
+    500 14px Manrope,
+    sans-serif;
+}
+#fitPlay:hover {
+  background: #11252a;
+}
+#fitPass {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--life);
+  cursor: pointer;
+}
+#fitRound {
+  width: 105px;
+  font:
+    500 14px Manrope,
+    sans-serif;
+  text-align: right;
+  color: #c1d4e7;
+}
+@media (max-width: 720px) {
+  #fitDemo .fitSteps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px 16px;
+  }
+  #fitDemo h3 {
+    font-size: 15px;
+  }
+  #fitDemo canvas {
+    margin: 10px auto;
+    max-width: 230px;
+  }
+  #fitDemo p,
+  #fitDemo figcaption {
+    font-size: 13px;
+  }
+  #fitDemo .fit-result {
+    grid-column: 1/-1;
+    display: grid;
+    grid-template-columns: 1.1fr 1fr;
+    column-gap: 14px;
+    align-items: center;
+    border-top: 1px solid var(--edge);
+    padding-top: 15px;
+  }
+  #fitDemo .fit-result h3 {
+    grid-column: 1/-1;
+  }
+  #fitDemo section:nth-child(2) h3::after {
+    content: "↓";
+  }
+  #fitDemo .fit-key {
+    display: grid;
+    gap: 6px;
+  }
+  .fit-controls {
+    margin-top: 4px;
+    gap: 10px;
+  }
+  #fitRound {
+    font-size: 12px;
+    width: 85px;
+  }
+  #fitPlay {
+    min-width: 64px;
+    font-size: 13px;
+  }
 }
 .learn .links {
   font-size: 14px;
@@ -480,5 +615,38 @@
   .display-tools #trails {
     font-size: 10px;
     padding: 4px 3px;
+  }
+}
+
+.dimensions {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  border: 1px solid #2b4057;
+  background: #071323;
+}
+.dimensions button {
+  color: #b3c8df;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  font:
+    550 14px/1.4 Manrope,
+    sans-serif;
+  padding: 5px 17px;
+  cursor: pointer;
+}
+.dimensions button:hover {
+  color: white;
+}
+.dimensions button[aria-pressed="true"] {
+  color: #a0eddf;
+  background: #153640;
+  border-color: #326369;
+}
+@media (max-width: 720px) {
+  .dimensions button {
+    font-size: 12px;
+    padding: 4px 14px;
   }
 }
